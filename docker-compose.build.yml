@@ -1,0 +1,12 @@
+# Compilazione dal sorgente invece dell'immagine pronta:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  atac-monitor:
+    image: atac-monitor:local
+    build:
+      context: .
+      args:
+        # Area della mappa scaricata durante la build: lon min, lat min, lon max, lat max.
+        MAP_BBOX: ${MAP_BBOX:-12.23,41.65,12.86,42.10}
+        # Data della mappa Protomaps (es. 20261203); vuoto = la più recente.
+        MAP_BUILD: ${MAP_BUILD:-}

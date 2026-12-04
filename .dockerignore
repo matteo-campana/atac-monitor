@@ -7,3 +7,5 @@
 .env
 tests/
 *.md
+.github/
+docs/

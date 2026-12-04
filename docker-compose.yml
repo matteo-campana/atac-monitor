@@ -1,23 +1,19 @@
+# Bus Roma: avvio con l'immagine già pronta (GitHub Container Registry).
+#   docker compose pull && docker compose up -d
+# Per compilare dal sorgente vedi docker-compose.build.yml.
 services:
   atac-monitor:
-    build:
-      context: .
-      args:
-        # Area della mappa scaricata durante la build: lon min, lat min, lon max, lat max.
-        MAP_BBOX: ${MAP_BBOX:-12.23,41.65,12.86,42.10}
-        # Data della mappa Protomaps (es. 20261203); vuoto = la più recente.
-        MAP_BUILD: ${MAP_BUILD:-}
-    image: atac-monitor:latest
+    image: ${IMAGE:-ghcr.io/matteo-campana/atac-monitor:latest}
     container_name: atac-monitor
     restart: unless-stopped
     ports:
       # Porta su cui Nginx Proxy Manager inoltra il traffico (http).
-      # Se NPM è sulla stessa rete Docker puoi togliere "ports" e usare atac-monitor:8080.
+      # Se NPM è sulla stessa rete Docker puoi togliere "ports" e usare atac-monitor:8080 (vedi docs/deploy.md).
       - "${PORT:-8080}:8080"
     environment:
       TZ: Europe/Rome
       # Account amministratore, creato al primo avvio. Cambiare questi valori dopo
-      # non modifica la password: cambiala dall'app (menu → Account).
+      # non modifica la password: vedi "Non riesco ad accedere" nel README.
       Atac__AdminEmail: ${ADMIN_EMAIL:?imposta ADMIN_EMAIL nel file .env}
       Atac__AdminPassword: ${ADMIN_PASSWORD:?imposta ADMIN_PASSWORD nel file .env}
       # Lettura del feed ad app chiusa (secondi), per costruire lo storico dei tempi. 0 = disattivata.
