@@ -130,8 +130,7 @@ Dal pannello di amministrazione puoi anche reimpostare la password di un utente 
 
 ## Aggiornamenti
 
-A ogni modifica del ramo `main` viene pubblicata una nuova immagine. Ogni lunedì l'immagine si ricostruisce
-anche con la mappa di Roma aggiornata.
+A ogni modifica del ramo `main` viene pubblicata una nuova immagine.
 
 ```bash
 cd ~/atac-monitor

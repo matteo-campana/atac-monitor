@@ -6,9 +6,6 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-  # Ogni lunedì: mappa di Roma e immagini di base aggiornate.
-  schedule:
-    - cron: "0 3 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -58,5 +55,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          # Nella build settimanale la mappa si riscarica invece di riusare la cache.
-          no-cache-filters: ${{ github.event_name == 'schedule' && 'map' || '' }}

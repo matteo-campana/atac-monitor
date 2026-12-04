@@ -131,9 +131,8 @@ estrae l'area del Comune di Roma, fino allo zoom 15, dalla mappa mondiale di
 [Protomaps](https://protomaps.com), costruita con i dati © OpenStreetMap. Il file si scarica solo da
 utenti autenticati. Se manca, l'app ripiega sulle tile online di OpenStreetMap.
 
-L'immagine pubblicata si ricostruisce ogni settimana con la mappa aggiornata, quindi basta
-`docker compose pull`. Per un'area diversa da Roma compila dal sorgente impostando `MAP_BBOX` (vedi
-[docs/deploy.md](docs/deploy.md#compilare-dal-sorgente)).
+Le strade cambiano raramente, quindi la mappa resta quella inclusa nell'immagine. Per un'area diversa da
+Roma compila dal sorgente impostando `MAP_BBOX` (vedi [docs/deploy.md](docs/deploy.md#compilare-dal-sorgente)).
 
 ## Uso
 
