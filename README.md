@@ -11,12 +11,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/matteo-campana/atac-monitor/actions/workflows/ci.yml"><img src="https://github.com/matteo-campana/atac-monitor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/matteo-campana/atac-monitor/actions/workflows/docker.yml"><img src="https://github.com/matteo-campana/atac-monitor/actions/workflows/docker.yml/badge.svg" alt="Immagine Docker"></a>
+  <a href="https://github.com/matteo-campana/atac-monitor/pkgs/container/atac-monitor"><img src="https://img.shields.io/badge/ghcr.io-atac--monitor-2496ED?logo=docker&logoColor=white" alt="Immagine su GitHub Container Registry"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/matteo-campana/atac-monitor?label=licenza" alt="Licenza AGPL-3.0"></a>
   <a href="https://github.com/matteo-campana/atac-monitor/commits/main"><img src="https://img.shields.io/github/last-commit/matteo-campana/atac-monitor?label=ultimo%20commit" alt="Ultimo commit"></a>
   <a href="https://github.com/matteo-campana/atac-monitor/issues"><img src="https://img.shields.io/github/issues/matteo-campana/atac-monitor?label=issue" alt="Issue aperte"></a>
   <a href="https://github.com/matteo-campana/atac-monitor/stargazers"><img src="https://img.shields.io/github/stars/matteo-campana/atac-monitor?style=flat&label=stelle" alt="Stelle"></a>
   <img src="https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white" alt=".NET 11">
-  <img src="https://img.shields.io/badge/Docker-pronto-2496ED?logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/Leaflet-199900?logo=leaflet&logoColor=white" alt="Leaflet">
   <img src="https://img.shields.io/badge/mappa-OpenStreetMap-7EBC6F?logo=openstreetmap&logoColor=white" alt="OpenStreetMap">
@@ -76,25 +78,25 @@ dai tempi di percorrenza che misura giorno dopo giorno.
 
 ## Avvio rapido
 
-Serve Docker con Docker Compose.
+Serve un server Linux x86-64 con Docker e Docker Compose. L'immagine è già pronta su GitHub Container
+Registry.
 
 ```bash
-git clone https://github.com/matteo-campana/atac-monitor.git && cd atac-monitor
-cp .env.example .env        # imposta ADMIN_EMAIL e ADMIN_PASSWORD (almeno 8 caratteri)
-docker compose up -d --build
+mkdir -p ~/atac-monitor && cd ~/atac-monitor
+curl -fsSLO https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/docker-compose.yml
+curl -fsSL -o .env https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/.env.example
+nano .env                   # imposta ADMIN_EMAIL e ADMIN_PASSWORD (almeno 8 caratteri)
+docker compose pull && docker compose up -d
 ```
 
-- La build scarica la mappa di Roma (circa 50 MB).
 - Al primo avvio l'app scarica gli orari ATAC e li elabora: ci vogliono circa 30 secondi.
 - Poi apri `http://<host>:8080` e accedi con le credenziali dell'amministratore.
 - Per gli amici: **menu ☰ → Amministrazione → Inviti → Crea**. Il link d'invito viene copiato negli
   appunti e vale una sola volta.
+- **Aggiornare**: `docker compose pull && docker compose up -d`.
 
-### Dietro un proxy (Nginx Proxy Manager, Cloudflare Tunnel…)
-
-- Inoltra il traffico HTTP alla porta 8080 del container. Non servono WebSocket.
-- La geolocalizzazione del browser funziona **solo in HTTPS**.
-- L'app legge `X-Forwarded-For` e `X-Forwarded-Proto`: dietro HTTPS i cookie di login diventano `Secure`.
+📖 La guida completa è in **[docs/deploy.md](docs/deploy.md)**. Spiega Nginx Proxy Manager, Cloudflare
+Tunnel, backup, aggiornamenti e come compilare dal sorgente.
 
 ## Configurazione
 
@@ -108,7 +110,8 @@ variabili d'ambiente del container:
 | `BACKGROUND_INTERVAL` | `Atac__BackgroundIntervalSeconds` | `60` | Lettura del feed ad app chiusa, solo se qualcuno segue delle linee. Serve a costruire lo storico dei tempi. `0` la disattiva. |
 | `HISTORY_DAYS` | `Atac__HistoryRetentionDays` | `42` | Giorni di tempi misurati da conservare. |
 | `SOURCE_CODE_URL` | `Atac__SourceCodeUrl` | questo repository | Link al codice sorgente mostrato nell'app ([vedi Licenza](#licenza)). |
-| `MAP_BBOX` (build) | — | `12.23,41.65,12.86,42.10` | Area della mappa scaricata durante la build (lon min, lat min, lon max, lat max). |
+| `IMAGE` | — | `ghcr.io/matteo-campana/atac-monitor:latest` | Immagine da usare; per esempio `:1.0.0` per restare su una versione precisa. |
+| `MAP_BBOX` (solo build dal sorgente) | — | `12.23,41.65,12.86,42.10` | Area della mappa scaricata durante la build (lon min, lat min, lon max, lat max). |
 | — | `Atac__GtfsUpdateHour` | `4` | Ora del controllo notturno di nuovi orari ATAC. |
 | — | `Atac__MinFetchIntervalSeconds` | `10` | Intervallo minimo tra due letture del feed, anche manuali. |
 
@@ -128,11 +131,9 @@ estrae l'area del Comune di Roma, fino allo zoom 15, dalla mappa mondiale di
 [Protomaps](https://protomaps.com), costruita con i dati © OpenStreetMap. Il file si scarica solo da
 utenti autenticati. Se manca, l'app ripiega sulle tile online di OpenStreetMap.
 
-Le strade cambiano raramente. Per aggiornare la mappa:
-
-```bash
-docker compose build --no-cache && docker compose up -d
-```
+L'immagine pubblicata si ricostruisce ogni settimana con la mappa aggiornata, quindi basta
+`docker compose pull`. Per un'area diversa da Roma compila dal sorgente impostando `MAP_BBOX` (vedi
+[docs/deploy.md](docs/deploy.md#compilare-dal-sorgente)).
 
 ## Uso
 

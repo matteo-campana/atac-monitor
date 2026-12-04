@@ -86,13 +86,13 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run
 
 - Al primo avvio l'app scarica e importa gli orari ATAC (circa 30 secondi).
 - I dati di sviluppo stanno in `src/AtacMonitor/data/`, che git ignora: cancellala per ripartire da zero.
-- **Mappa locale in sviluppo**: senza, l'app usa le tile online di OpenStreetMap. Per averla, costruisci
-  l'immagine e copia il file:
+- **Mappa locale in sviluppo**: senza, l'app usa le tile online di OpenStreetMap. Per averla, copia il
+  file dall'immagine pubblicata (oppure da una costruita da te con `docker build -t atac-monitor .`):
 
   ```bash
-  docker build -t atac-monitor .
   mkdir -p src/AtacMonitor/data/map
-  docker create --name tmp atac-monitor && docker cp tmp:/app/map/roma.pmtiles src/AtacMonitor/data/map/ && docker rm tmp
+  docker create --name tmp ghcr.io/matteo-campana/atac-monitor:latest
+  docker cp tmp:/app/map/roma.pmtiles src/AtacMonitor/data/map/ && docker rm tmp
   ```
 
 - **Migrazioni del database**: dopo aver modificato le entità in `Data/`:
@@ -203,7 +203,9 @@ Signed-off-by: Nome Cognome <email@example.com>
 1. Fai un [fork del repository](https://github.com/matteo-campana/atac-monitor/fork) e crea un branch dal ramo principale, per esempio `fix/stima-capolinea`.
 2. Fai le modifiche, con i test e l'eventuale documentazione: README, `.env.example` e questa guida se
    cambia il flusso di lavoro.
-3. Verifica che `dotnet test` e `dotnet format --verify-no-changes` passino.
+3. Verifica che `dotnet test` e `dotnet format --verify-no-changes` passino. Gli stessi controlli girano
+   in automatico sulla pull request (workflow [CI](.github/workflows/ci.yml)), insieme alla verifica delle
+   intestazioni SPDX.
 4. Firma i commit (vedi [DCO](#firma-dei-contributi-dco)).
 5. Apri la pull request descrivendo:
    - **cosa** cambia e **perché**, con il riferimento alla issue (`Risolve #123`);
