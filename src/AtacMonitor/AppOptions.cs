@@ -26,11 +26,13 @@ public sealed class AppOptions
     /// <summary>Giorni di storico dei tempi di percorrenza da conservare.</summary>
     public int HistoryRetentionDays { get; set; } = 42;
 
+    public const string OfficialRepository = "https://github.com/matteo-campana/atac-monitor";
+
     /// <summary>
     /// Link al codice sorgente mostrato nell'app. La licenza AGPL (art. 13) chiede di offrire il sorgente
     /// a chi usa il servizio via rete: se pubblichi una versione modificata, punta al tuo fork.
     /// </summary>
-    public string SourceCodeUrl { get; set; } = "";
+    public string SourceCodeUrl { get; set; } = OfficialRepository;
 
     public string? AdminEmail { get; set; }
     public string? AdminPassword { get; set; }

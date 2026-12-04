@@ -23,7 +23,7 @@ sorprese.
 
 ## Prima di iniziare
 
-- **Cerca tra le issue** se qualcuno ha già segnalato lo stesso problema o proposto la stessa idea.
+- **Cerca tra le [issue](https://github.com/matteo-campana/atac-monitor/issues)** se qualcuno ha già segnalato lo stesso problema o proposto la stessa idea.
 - **Per modifiche importanti apri prima una issue.** Sono importanti le nuove funzionalità, i cambi
   all'algoritmo delle stime e i nuovi servizi o dipendenze. Così ci accordiamo sull'approccio prima che tu
   scriva molto codice. Per correzioni piccole ed evidenti puoi aprire direttamente una pull request.
@@ -34,7 +34,7 @@ sorprese.
 
 ## Segnalare un bug
 
-Apri una issue indicando:
+Apri una [issue](https://github.com/matteo-campana/atac-monitor/issues/new) indicando:
 
 1. **cosa è successo** e **cosa ti aspettavi**;
 2. **come riprodurlo**: linea, fermata, ora del giorno e passi nell'interfaccia;
@@ -54,8 +54,9 @@ e perché le funzioni attuali non bastano. Valuteremo insieme se rientra negli o
 
 ## Problemi di sicurezza
 
-**Non aprire issue pubbliche per le vulnerabilità.** Usa la segnalazione privata di GitHub (scheda
-*Security* → *Report a vulnerability*). Indica:
+**Non aprire issue pubbliche per le vulnerabilità.** Usa la
+[segnalazione privata di GitHub](https://github.com/matteo-campana/atac-monitor/security/advisories/new) (scheda *Security* → *Report a
+vulnerability*). Indica:
 
 - la versione;
 - i passi per riprodurre il problema;
@@ -73,8 +74,8 @@ Prerequisiti:
 - un browser recente.
 
 ```bash
-git clone <url-del-tuo-fork>
-cd atac-real-time-monitor
+git clone https://github.com/<il-tuo-utente>/atac-monitor.git
+cd atac-monitor
 dotnet tool restore          # dotnet-ef per le migrazioni
 dotnet test                  # tutti i test devono passare
 
@@ -199,7 +200,7 @@ Signed-off-by: Nome Cognome <email@example.com>
 
 ## Pull request
 
-1. Fai un fork del repository e crea un branch dal ramo principale, per esempio `fix/stima-capolinea`.
+1. Fai un [fork del repository](https://github.com/matteo-campana/atac-monitor/fork) e crea un branch dal ramo principale, per esempio `fix/stima-capolinea`.
 2. Fai le modifiche, con i test e l'eventuale documentazione: README, `.env.example` e questa guida se
    cambia il flusso di lavoro.
 3. Verifica che `dotnet test` e `dotnet format --verify-no-changes` passino.
@@ -257,5 +258,6 @@ Ogni nuovo file sorgente inizia con:
 
 Per il CSS usa la stessa intestazione in un commento `/* … */`.
 
-L'AGPL vale anche per chi offre l'app come servizio in rete. Se pubblichi una versione modificata,
-imposta `SOURCE_CODE_URL` sul tuo fork: il link al codice sorgente compare nell'app.
+L'AGPL vale anche per chi offre l'app come servizio in rete. Il link al codice sorgente mostrato
+nell'app punta di default a https://github.com/matteo-campana/atac-monitor: se pubblichi una versione modificata, imposta `SOURCE_CODE_URL` sul
+tuo fork.

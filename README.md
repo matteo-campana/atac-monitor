@@ -11,7 +11,10 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-AGPL--3.0-blue" alt="Licenza AGPL-3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/matteo-campana/atac-monitor?label=licenza" alt="Licenza AGPL-3.0"></a>
+  <a href="https://github.com/matteo-campana/atac-monitor/commits/main"><img src="https://img.shields.io/github/last-commit/matteo-campana/atac-monitor?label=ultimo%20commit" alt="Ultimo commit"></a>
+  <a href="https://github.com/matteo-campana/atac-monitor/issues"><img src="https://img.shields.io/github/issues/matteo-campana/atac-monitor?label=issue" alt="Issue aperte"></a>
+  <a href="https://github.com/matteo-campana/atac-monitor/stargazers"><img src="https://img.shields.io/github/stars/matteo-campana/atac-monitor?style=flat&label=stelle" alt="Stelle"></a>
   <img src="https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white" alt=".NET 11">
   <img src="https://img.shields.io/badge/Docker-pronto-2496ED?logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite">
@@ -76,7 +79,7 @@ dai tempi di percorrenza che misura giorno dopo giorno.
 Serve Docker con Docker Compose.
 
 ```bash
-git clone <url-del-repository> && cd atac-real-time-monitor
+git clone https://github.com/matteo-campana/atac-monitor.git && cd atac-monitor
 cp .env.example .env        # imposta ADMIN_EMAIL e ADMIN_PASSWORD (almeno 8 caratteri)
 docker compose up -d --build
 ```
@@ -104,7 +107,7 @@ variabili d'ambiente del container:
 | `PORT` | — | `8080` | Porta pubblicata sull'host. |
 | `BACKGROUND_INTERVAL` | `Atac__BackgroundIntervalSeconds` | `60` | Lettura del feed ad app chiusa, solo se qualcuno segue delle linee. Serve a costruire lo storico dei tempi. `0` la disattiva. |
 | `HISTORY_DAYS` | `Atac__HistoryRetentionDays` | `42` | Giorni di tempi misurati da conservare. |
-| `SOURCE_CODE_URL` | `Atac__SourceCodeUrl` | — | Link al codice sorgente mostrato nell'app ([vedi Licenza](#licenza)). |
+| `SOURCE_CODE_URL` | `Atac__SourceCodeUrl` | questo repository | Link al codice sorgente mostrato nell'app ([vedi Licenza](#licenza)). |
 | `MAP_BBOX` (build) | — | `12.23,41.65,12.86,42.10` | Area della mappa scaricata durante la build (lon min, lat min, lon max, lat max). |
 | — | `Atac__GtfsUpdateHour` | `4` | Ora del controllo notturno di nuovi orari ATAC. |
 | — | `Atac__MinFetchIntervalSeconds` | `10` | Intervallo minimo tra due letture del feed, anche manuali. |
@@ -236,7 +239,7 @@ Struttura del progetto, convenzioni e istruzioni per la mappa locale in sviluppo
 
 ## Contribuire
 
-Segnalazioni, idee e pull request sono benvenute. Leggi prima [CONTRIBUTING.md](CONTRIBUTING.md): spiega
+[Segnalazioni e idee](https://github.com/matteo-campana/atac-monitor/issues) e pull request sono benvenute. Leggi prima [CONTRIBUTING.md](CONTRIBUTING.md): spiega
 come preparare l'ambiente, i principi del progetto (privacy, nessun servizio esterno) e come firmare i
 commit (DCO).
 
@@ -246,8 +249,9 @@ Bus Roma è software libero, distribuito con licenza
 [GNU Affero General Public License v3.0 o successiva](LICENSE) (AGPL-3.0-or-later).
 
 In breve: puoi usarlo, studiarlo, modificarlo e ridistribuirlo. Se offri una versione **modificata** come
-servizio in rete, devi rendere disponibile il codice sorgente a chi la usa. Per farlo, imposta
-`SOURCE_CODE_URL` nel `.env`: il link compare nella pagina di accesso e nel menu.
+servizio in rete, devi rendere disponibile il codice sorgente a chi la usa. L'app mostra un link al codice
+sorgente nella pagina di accesso e nel menu. Di default punta a questo repository: se pubblichi una
+versione modificata, imposta `SOURCE_CODE_URL` nel `.env` sull'indirizzo del tuo fork.
 
 ### Ringraziamenti
 

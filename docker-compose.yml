@@ -25,7 +25,7 @@ services:
       # Giorni di storico dei tempi di percorrenza da conservare.
       Atac__HistoryRetentionDays: ${HISTORY_DAYS:-42}
       # Link al codice sorgente mostrato nell'app (richiesto dalla licenza AGPL per i servizi in rete).
-      Atac__SourceCodeUrl: ${SOURCE_CODE_URL:-}
+      Atac__SourceCodeUrl: ${SOURCE_CODE_URL:-https://github.com/matteo-campana/atac-monitor}
       # Ora (0-23) del controllo notturno di nuovi orari ATAC.
       Atac__GtfsUpdateHour: 4
     volumes:
