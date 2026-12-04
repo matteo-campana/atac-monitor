@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AtacMonitor/AtacMonitor.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AtacMonitor.Tests/AtacMonitor.Tests.csproj" />
+  </Folder>
+</Solution>

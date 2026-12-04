@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b3122e">
+  <title>Bus Roma</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/lib/leaflet/leaflet.js"></script>
+  <script src="/lib/protomaps-leaflet/protomaps-leaflet.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <div id="map" aria-label="Mappa"></div>
+
+  <header class="topbar">
+    <select id="profile-select" class="profile-select" aria-label="Profilo"></select>
+    <button id="refresh-btn" class="btn icon refresh-btn" type="button" title="Aggiorna ora" aria-label="Aggiorna ora">
+      <span class="glyph" aria-hidden="true">⟳</span><span class="countdown" id="countdown" hidden></span>
+    </button>
+    <button id="menu-btn" class="btn icon" type="button" title="Menu" aria-label="Menu">☰</button>
+  </header>
+
+  <div class="map-controls">
+    <button id="locate-btn" class="btn icon" type="button" title="La mia posizione" aria-label="La mia posizione">◎</button>
+    <button id="fit-btn" class="btn icon" type="button" title="Mostra le linee" aria-label="Mostra le linee">⤢</button>
+  </div>
+
+  <section class="sheet" id="sheet" aria-label="Arrivi">
+    <div class="sheet-handle" id="sheet-handle" role="button" tabindex="0" aria-label="Espandi o riduci il pannello"></div>
+    <div class="sheet-head" id="sheet-head"></div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </section>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+  <aside class="drawer" id="drawer" hidden aria-label="Impostazioni">
+    <div class="drawer-head">
+      <h2>Impostazioni</h2>
+      <button class="btn icon" type="button" id="drawer-close" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true"></div>
+  <div class="toast" id="toast" hidden role="status"></div>
+</body>
+</html>

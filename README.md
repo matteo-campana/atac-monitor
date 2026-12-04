@@ -1,0 +1,260 @@
+<p align="center">
+  <img src="src/AtacMonitor/wwwroot/favicon.svg" width="96" alt="Logo di Bus Roma">
+</p>
+
+<h1 align="center">Bus Roma</h1>
+
+<p align="center">
+  <b>Dove sono i tuoi bus e tram ATAC, e quando arrivano davvero.</b><br>
+  Una web app da ospitare in casa, con la mappa in tempo reale, stime d'arrivo calcolate da zero e la tua
+  posizione che resta sul telefono.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-AGPL--3.0-blue" alt="Licenza AGPL-3.0"></a>
+  <img src="https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white" alt=".NET 11">
+  <img src="https://img.shields.io/badge/Docker-pronto-2496ED?logo=docker&logoColor=white" alt="Docker">
+  <img src="https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/Leaflet-199900?logo=leaflet&logoColor=white" alt="Leaflet">
+  <img src="https://img.shields.io/badge/mappa-OpenStreetMap-7EBC6F?logo=openstreetmap&logoColor=white" alt="OpenStreetMap">
+  <img src="https://img.shields.io/badge/dati-Roma%20Mobilit%C3%A0%20open%20data-B3122E" alt="Dati Roma Mobilità">
+  <img src="https://img.shields.io/badge/posizione-resta%20sul%20telefono-success" alt="La posizione resta sul telefono">
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PR-benvenute-brightgreen" alt="Pull request benvenute"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/desktop.webp" alt="Bus Roma su desktop: arrivi alla fermata Circo Massimo e bus delle linee seguite sulla mappa" width="900">
+</p>
+
+## Perché
+
+Se usi sempre le stesse due o tre linee, non ti serve un'app con tutta Roma. Ti serve sapere **dove
+sono quei bus adesso** e **quando devi uscire di casa** per prenderli. Bus Roma fa solo questo: segui
+poche linee, vedi i mezzi sulla mappa e sai quanto manca alla tua fermata.
+
+Le stime non sono quelle ufficiali ATAC. L'app le calcola da sola, partendo dalla posizione dei mezzi e
+dai tempi di percorrenza che misura giorno dopo giorno.
+
+## Funzionalità
+
+- 🚌 **Bus e tram in tempo reale** sulla mappa, orientati nella direzione di marcia. Quelli che hanno
+  appena superato la tua fermata sono in grigio, quelli fuori percorso hanno il bordo tratteggiato.
+- ⏱️ **Arrivi stimati da zero**, con un intervallo ("7 min, 5–10"). Le stime partono dall'orario e
+  diventano più precise con i tempi reali misurati dall'app, divisi per fascia oraria e per giorno
+  feriale, sabato o festivo.
+- 🚶 **"Esci tra X min"**: considera il tempo a piedi fino alla fermata e ti dice quando partire, quando
+  correre e quando non fai più in tempo.
+- 📍 **Fermata più vicina automatica**, oppure quella che scegli toccandola sulla mappa.
+- 🏠 **Partenza da un indirizzo** se il GPS non prende bene: ricerca di vie, civici e luoghi, oppure
+  pressione lunga sulla mappa.
+- 🕘 **Appena passati**: quali bus sono passati dalla tua fermata e quanti minuti fa.
+- 🗂️ **Profili** ("Casa → Lavoro", "Lavoro → Casa"), ognuno con le sue linee, fermate preferite e
+  partenza.
+- 🔄 **Aggiornamento** ogni 30 s, ogni minuto o manuale.
+- 🗺️ **Mappa di Roma inclusa**, con tema chiaro e scuro automatico. Durante l'uso non si contattano
+  servizi esterni.
+- 👥 **Per te e i tuoi amici**: login con email e password, account creati tramite codici d'invito.
+- 🔒 **Privacy**: la posizione GPS non lascia il telefono. Indirizzi e mappa restano sul tuo server.
+
+## Screenshot
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/mobile-light.webp" width="220" alt="Arrivi e mappa, tema chiaro"><br><sub>Arrivi alla fermata più vicina</sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-dark.webp" width="220" alt="Tema scuro"><br><sub>Tema scuro automatico</sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-address.webp" width="220" alt="Ricerca dell'indirizzo di partenza"><br><sub>Partenza da un indirizzo</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/mobile-stop.webp" width="220" alt="Scelta di una fermata sulla mappa"><br><sub>Scegli fermate e linee sulla mappa</sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-menu.webp" width="220" alt="Profili e linee seguite"><br><sub>Profili, linee e preferite</sub></td>
+    <td></td>
+  </tr>
+</table>
+
+## Avvio rapido
+
+Serve Docker con Docker Compose.
+
+```bash
+git clone <url-del-repository> && cd atac-real-time-monitor
+cp .env.example .env        # imposta ADMIN_EMAIL e ADMIN_PASSWORD (almeno 8 caratteri)
+docker compose up -d --build
+```
+
+- La build scarica la mappa di Roma (circa 50 MB).
+- Al primo avvio l'app scarica gli orari ATAC e li elabora: ci vogliono circa 30 secondi.
+- Poi apri `http://<host>:8080` e accedi con le credenziali dell'amministratore.
+- Per gli amici: **menu ☰ → Amministrazione → Inviti → Crea**. Il link d'invito viene copiato negli
+  appunti e vale una sola volta.
+
+### Dietro un proxy (Nginx Proxy Manager, Cloudflare Tunnel…)
+
+- Inoltra il traffico HTTP alla porta 8080 del container. Non servono WebSocket.
+- La geolocalizzazione del browser funziona **solo in HTTPS**.
+- L'app legge `X-Forwarded-For` e `X-Forwarded-Proto`: dietro HTTPS i cookie di login diventano `Secure`.
+
+## Configurazione
+
+Le variabili si impostano nel `.env` (vedi [`.env.example`](.env.example)) oppure direttamente come
+variabili d'ambiente del container:
+
+| Variabile (`.env`) | Variabile del container | Default | Significato |
+|---|---|---|---|
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `Atac__AdminEmail`, `Atac__AdminPassword` | — | Amministratore creato al primo avvio. Cambiarle dopo non cambia la password ([vedi sotto](#non-riesco-ad-accedere)). |
+| `PORT` | — | `8080` | Porta pubblicata sull'host. |
+| `BACKGROUND_INTERVAL` | `Atac__BackgroundIntervalSeconds` | `60` | Lettura del feed ad app chiusa, solo se qualcuno segue delle linee. Serve a costruire lo storico dei tempi. `0` la disattiva. |
+| `HISTORY_DAYS` | `Atac__HistoryRetentionDays` | `42` | Giorni di tempi misurati da conservare. |
+| `SOURCE_CODE_URL` | `Atac__SourceCodeUrl` | — | Link al codice sorgente mostrato nell'app ([vedi Licenza](#licenza)). |
+| `MAP_BBOX` (build) | — | `12.23,41.65,12.86,42.10` | Area della mappa scaricata durante la build (lon min, lat min, lon max, lat max). |
+| — | `Atac__GtfsUpdateHour` | `4` | Ora del controllo notturno di nuovi orari ATAC. |
+| — | `Atac__MinFetchIntervalSeconds` | `10` | Intervallo minimo tra due letture del feed, anche manuali. |
+
+### Dati e backup
+
+Tutto è nel volume `/data`:
+
+- `app.db`: utenti, profili e storico dei tempi (SQLite). **È l'unico file da salvare.**
+- `gtfs/`: orari elaborati, si rigenerano da soli.
+- `keys/`: chiavi dei cookie. Se le perdi, gli utenti devono rifare il login.
+- `map/roma.pmtiles`: facoltativo. Se c'è, sostituisce la mappa inclusa nell'immagine.
+
+### Mappa
+
+La mappa contiene strade, nomi, edifici, verde e acqua, senza immagini satellitari. Durante la build si
+estrae l'area del Comune di Roma, fino allo zoom 15, dalla mappa mondiale di
+[Protomaps](https://protomaps.com), costruita con i dati © OpenStreetMap. Il file si scarica solo da
+utenti autenticati. Se manca, l'app ripiega sulle tile online di OpenStreetMap.
+
+Le strade cambiano raramente. Per aggiornare la mappa:
+
+```bash
+docker compose build --no-cache && docker compose up -d
+```
+
+## Uso
+
+- **Linee**: dal menu ☰ cerca il numero della linea, oppure ingrandisci la mappa, tocca una fermata e
+  tocca una linea grigia. Una linea si segue sempre in entrambe le direzioni.
+- **Fermata**:
+  - di default è la più vicina al punto di partenza tra quelle delle linee seguite;
+  - toccando una fermata e poi "Usa questa fermata" la fissi;
+  - "📍 Auto" torna alla più vicina.
+- **Partenza**: di default è la posizione GPS. Se il segnale è debole (imprecisione oltre 100 m) o
+  assente, il pannello lo segnala. Toccando la riga **"Da: …"** puoi:
+  - cercare un indirizzo ("via appia nuova 123", "p.za bologna", "via xx settembre 8") o un luogo
+    ("termini", "colosseo");
+  - scegliere un punto sulla mappa;
+  - riusare un indirizzo recente.
+
+  Puoi anche premere a lungo sulla mappa → **"Parti da qui"**, e trascinare il segnaposto 🏠. La partenza
+  si ricorda per ogni profilo. I civici sono quelli presenti in OpenStreetMap: se il tuo manca, ti viene
+  proposto il più vicino sullo stesso lato della strada.
+- **Aggiornamento**: ogni 30 s, ogni minuto o manuale (⟳), dal menu.
+
+## Come funziona la stima
+
+1. Ogni bus viene **proiettato sul tracciato** della sua corsa, per sapere quanti metri ha percorso.
+   La fermata indicata dal feed serve solo da suggerimento.
+2. Quando un bus supera una fermata si registra l'istante del passaggio. Così si sa quali bus sono
+   "appena passati" e si misura il **tempo reale tra due fermate consecutive**. Le misure vengono salvate
+   per tipo di giorno (feriale, sabato, festivo, con le festività italiane e quella dei SS. Pietro e
+   Paolo) e per ora.
+3. Il tempo di ogni tratto mancante è la **mediana delle misure reali**, mescolata con il tempo da orario.
+   L'orario pesa come 4 misure: all'inizio decide lui, dopo qualche giorno di storico prevalgono i dati
+   reali.
+4. La stima si corregge con l'**andatura del bus negli ultimi minuti**. Se è nel traffico, i tratti
+   vicini si allungano; l'effetto svanisce per i tratti lontani.
+5. Si tolgono i secondi di **ritardo della posizione**: le posizioni ATAC arrivano con 30–120 s di
+   ritardo. Il risultato è un intervallo.
+6. Le corse non ancora partite appaiono come "parte dal capolinea alle 18:42", con la stessa stima per il
+   percorso.
+
+"Esci tra X min" usa la stima più ottimistica dell'arrivo, quindi è prudente. Il tempo a piedi è la
+distanza in linea d'aria × 1,3 a 4,8 km/h, calcolata nel browser.
+
+## Architettura
+
+```
+Roma Mobilità (GTFS + GTFS-Realtime)
+          │  orari ogni notte, posizioni ogni 30–60 s
+          ▼
+┌─────────────────────────── container ───────────────────────────┐
+│  ASP.NET Core (.NET 11)                                         │
+│   ├─ Gtfs/       import orari → modello compatto in memoria     │
+│   ├─ Realtime/   bus sul tracciato, passaggi, tempi misurati    │
+│   ├─ Eta/        stime d'arrivo                                 │
+│   ├─ Map/        mappa PMTiles + ricerca indirizzi offline      │
+│   └─ Api/        login, profili, tempo reale, amministrazione   │
+│  SQLite (/data/app.db) · mappa di Roma (/app/map/roma.pmtiles)  │
+└─────────────────────────────────────────────────────────────────┘
+          ▲  HTTPS (proxy / tunnel)
+          │
+   Browser: Leaflet + HTML/JS senza build
+   (posizione GPS, tempo a piedi e fermata più vicina calcolati qui)
+```
+
+## Risoluzione dei problemi
+
+### Non riesco ad accedere
+
+Guarda prima i log: `docker logs atac-monitor 2>&1 | grep -A1 Startup`. Possono dire che:
+
+- la password è troppo corta (servono almeno 8 caratteri, con almeno 4 diversi);
+- l'admin esiste già con un'altra password: il `.env` vale solo al primo avvio.
+
+Per creare l'admin o reimpostarne la password a container avviato:
+
+```bash
+docker exec -it atac-monitor dotnet AtacMonitor.dll reset-admin                  # usa ADMIN_EMAIL e ADMIN_PASSWORD del .env
+docker exec -it atac-monitor dotnet AtacMonitor.dll reset-admin tu@example.com   # chiede la password senza mostrarla
+```
+
+Il comando sblocca anche l'account se è bloccato per troppi tentativi falliti e indica quanti caratteri
+ha la password impostata.
+
+**Attenzione al `$` nel `.env`**: Docker Compose lo interpreta come una variabile e cambia la password.
+Metti il valore tra apici singoli (`ADMIN_PASSWORD='pa$$word'`) oppure evita il `$`.
+
+### La posizione non funziona
+
+Il browser concede la posizione solo su HTTPS (o `localhost`). Se il segnale è impreciso, usa
+**"Da: … → inserisci l'indirizzo"**.
+
+## Sviluppo
+
+Serve il .NET SDK 11.
+
+```bash
+dotnet tool restore
+dotnet test
+cd src/AtacMonitor
+ASPNETCORE_ENVIRONMENT=Development dotnet run   # http://localhost:5278 · admin@example.com / password-di-sviluppo
+```
+
+Struttura del progetto, convenzioni e istruzioni per la mappa locale in sviluppo sono in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Contribuire
+
+Segnalazioni, idee e pull request sono benvenute. Leggi prima [CONTRIBUTING.md](CONTRIBUTING.md): spiega
+come preparare l'ambiente, i principi del progetto (privacy, nessun servizio esterno) e come firmare i
+commit (DCO).
+
+## Licenza
+
+Bus Roma è software libero, distribuito con licenza
+[GNU Affero General Public License v3.0 o successiva](LICENSE) (AGPL-3.0-or-later).
+
+In breve: puoi usarlo, studiarlo, modificarlo e ridistribuirlo. Se offri una versione **modificata** come
+servizio in rete, devi rendere disponibile il codice sorgente a chi la usa. Per farlo, imposta
+`SOURCE_CODE_URL` nel `.env`: il link compare nella pagina di accesso e nel menu.
+
+### Ringraziamenti
+
+- Orari e posizioni dei mezzi: [Roma Servizi per la Mobilità](https://romamobilita.it), open data.
+- Mappa e indirizzi: © [OpenStreetMap](https://www.openstreetmap.org/copyright) e i suoi contributori,
+  tramite [Protomaps](https://protomaps.com).
+- [Leaflet](https://leafletjs.com) e [protomaps-leaflet](https://github.com/protomaps/protomaps-leaflet)
+  per la mappa nel browser.
+
+Licenze e attribuzioni di terze parti sono elencate in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

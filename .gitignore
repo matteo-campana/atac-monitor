@@ -1,0 +1,50 @@
+# --- Build .NET ---
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+*.rsuser
+
+# --- Test e coverage ---
+TestResults/
+coverage/
+*.coverage
+*.coverlet.json
+coverage*.xml
+
+# --- Crash dump dei processi ---
+core
+core.[0-9]*
+*.dmp
+
+# --- Editor e sistema operativo ---
+.vs/
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# --- Dati locali di sviluppo (database, orari ATAC, mappa, chiavi) ---
+src/AtacMonitor/data/
+data/
+*.db
+*.db-shm
+*.db-wal
+*.pmtiles
+*.pmtiles.tmp
+*.zip
+*.download
+*.log
+
+# --- Segreti e configurazione locale ---
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+
+# --- Strumenti JavaScript (il frontend non ha build, ma per sicurezza) ---
+node_modules/

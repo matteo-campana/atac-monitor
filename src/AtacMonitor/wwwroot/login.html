@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b3122e">
+  <title>Accedi · Bus Roma</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/login.js"></script>
+</head>
+<body class="auth">
+  <main class="auth-page">
+    <div class="auth-card">
+      <div class="logo" aria-hidden="true">🚌</div>
+      <h1>Bus Roma</h1>
+      <p class="muted">Dove sono i tuoi bus e tram, e quando arrivano.</p>
+
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-login" class="active" aria-selected="true">Accedi</button>
+        <button type="button" role="tab" id="tab-register" aria-selected="false">Ho un invito</button>
+      </div>
+
+      <form id="login-form" autocomplete="on">
+        <label>Email
+          <input class="input" type="email" name="email" autocomplete="username" required>
+        </label>
+        <label>Password
+          <input class="input" type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <label class="check"><input type="checkbox" name="remember" checked> Ricordami su questo dispositivo</label>
+        <p class="error-text small-text" id="login-error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">Accedi</button>
+      </form>
+
+      <form id="register-form" autocomplete="on" hidden>
+        <label>Codice d'invito
+          <input class="input code" type="text" name="inviteCode" autocomplete="off" placeholder="ABCDE-FGHJK" required>
+        </label>
+        <label>Email
+          <input class="input" type="email" name="email" autocomplete="username" required>
+        </label>
+        <label>Password (almeno 8 caratteri)
+          <input class="input" type="password" name="password" autocomplete="new-password" minlength="8" required>
+        </label>
+        <p class="error-text small-text" id="register-error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">Crea account</button>
+      </form>
+      <p class="about-line faint small-text" id="about"></p>
+    </div>
+  </main>
+</body>
+</html>

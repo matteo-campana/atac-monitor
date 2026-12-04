@@ -1,0 +1,37 @@
+services:
+  atac-monitor:
+    build:
+      context: .
+      args:
+        # Area della mappa scaricata durante la build: lon min, lat min, lon max, lat max.
+        MAP_BBOX: ${MAP_BBOX:-12.23,41.65,12.86,42.10}
+        # Data della mappa Protomaps (es. 20261203); vuoto = la più recente.
+        MAP_BUILD: ${MAP_BUILD:-}
+    image: atac-monitor:latest
+    container_name: atac-monitor
+    restart: unless-stopped
+    ports:
+      # Porta su cui Nginx Proxy Manager inoltra il traffico (http).
+      # Se NPM è sulla stessa rete Docker puoi togliere "ports" e usare atac-monitor:8080.
+      - "${PORT:-8080}:8080"
+    environment:
+      TZ: Europe/Rome
+      # Account amministratore, creato al primo avvio. Cambiare questi valori dopo
+      # non modifica la password: cambiala dall'app (menu → Account).
+      Atac__AdminEmail: ${ADMIN_EMAIL:?imposta ADMIN_EMAIL nel file .env}
+      Atac__AdminPassword: ${ADMIN_PASSWORD:?imposta ADMIN_PASSWORD nel file .env}
+      # Lettura del feed ad app chiusa (secondi), per costruire lo storico dei tempi. 0 = disattivata.
+      Atac__BackgroundIntervalSeconds: ${BACKGROUND_INTERVAL:-60}
+      # Giorni di storico dei tempi di percorrenza da conservare.
+      Atac__HistoryRetentionDays: ${HISTORY_DAYS:-42}
+      # Link al codice sorgente mostrato nell'app (richiesto dalla licenza AGPL per i servizi in rete).
+      Atac__SourceCodeUrl: ${SOURCE_CODE_URL:-}
+      # Ora (0-23) del controllo notturno di nuovi orari ATAC.
+      Atac__GtfsUpdateHour: 4
+    volumes:
+      # Database, dati ATAC elaborati e chiavi dei cookie di login.
+      - atac-data:/data
+    mem_limit: 768m
+
+volumes:
+  atac-data:
