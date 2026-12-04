@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 Gli autori di Bus Roma
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build e test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Ripristino dei pacchetti
+        run: dotnet restore
+
+      - name: Build (gli avvisi sono errori)
+        run: dotnet build --no-restore -c Release -warnaserror
+
+      - name: Test
+        run: dotnet test --no-build -c Release --logger "console;verbosity=normal"
+
+      - name: Stile del codice
+        run: dotnet format --verify-no-changes --no-restore
+
+      - name: Sintassi JavaScript
+        run: for f in src/AtacMonitor/wwwroot/js/*.js; do node --check "$f"; done
+
+      - name: Intestazioni di licenza (SPDX)
+        run: |
+          missing=$(find src tests \( -name '*.cs' -o -name '*.js' -o -name '*.css' \) \
+            -not -path '*/bin/*' -not -path '*/obj/*' -not -path '*/Migrations/*' -not -path '*/wwwroot/lib/*' \
+            -exec grep -L 'SPDX-License-Identifier' {} +)
+          if [ -n "$missing" ]; then
+            echo "::error::File senza intestazione SPDX (vedi CONTRIBUTING.md):"
+            echo "$missing"
+            exit 1
+          fi

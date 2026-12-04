@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 Gli autori di Bus Roma
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Immagine Docker
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  # Ogni lunedì: mappa di Roma e immagini di base aggiornate.
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build e pubblicazione su GHCR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+          labels: |
+            org.opencontainers.image.title=Bus Roma
+            org.opencontainers.image.description=Bus e tram ATAC in tempo reale, con stime d'arrivo calcolate da zero
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          pull: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Nella build settimanale la mappa si riscarica invece di riusare la cache.
+          no-cache-filters: ${{ github.event_name == 'schedule' && 'map' || '' }}
