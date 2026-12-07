@@ -885,20 +885,56 @@ function bindUi() {
     }
   });
 
-  // Pannello: tocco = cambia dimensione; trascinamento su/giù = espandi/riduci.
+  // Altezza massima del pannello: lo spazio misurato tra la barra superiore e il fondo
+  // dello schermo. Con vh/dvh i telefoni non sono d'accordo (barre del browser che
+  // compaiono e spariscono) e il pannello finiva sotto la barra, senza più modo di riabbassarlo.
+  const sheet = $('sheet');
+  const fitSheet = () => {
+    const top = document.querySelector('.topbar').getBoundingClientRect().bottom;
+    const bottom = sheet.getBoundingClientRect().bottom;
+    document.documentElement.style.setProperty('--sheet-limit', `${Math.max(120, Math.floor(bottom - top - 12))}px`);
+  };
+  fitSheet();
+  window.addEventListener('resize', fitSheet);
+  window.visualViewport?.addEventListener('resize', fitSheet);
+
+  // Pannello: tocco sulla maniglia = cambia dimensione; trascinamento su/giù sulla maniglia
+  // o sull'intestazione = espandi/riduci.
   const handle = $('sheet-handle');
   const sizes = ['min', 'mid', 'max'];
   const current = () => (document.body.classList.contains('sheet-min') ? 'min' : document.body.classList.contains('sheet-max') ? 'max' : 'mid');
-  let startY = null;
-  handle.addEventListener('pointerdown', (e) => { startY = e.clientY; handle.setPointerCapture(e.pointerId); });
-  handle.addEventListener('pointerup', (e) => {
-    if (startY === null) return;
-    const dy = e.clientY - startY;
-    startY = null;
-    const i = sizes.indexOf(current());
-    if (Math.abs(dy) < 10) setSheet(sizes[(i + 1) % sizes.length]);
-    else setSheet(sizes[Math.max(0, Math.min(2, i + (dy < 0 ? 1 : -1)))]);
+  let drag = null;
+  let swallowClick = false;
+  handle.addEventListener('pointerdown', (e) => {
+    drag = { y: e.clientY, id: e.pointerId, fromHandle: true };
+    handle.setPointerCapture(e.pointerId);
   });
+  $('sheet-head').addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || matchMedia('(min-width: 900px)').matches) return;
+    drag = { y: e.clientY, id: e.pointerId, fromHandle: false };
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    const { fromHandle } = drag;
+    drag = null;
+    const i = sizes.indexOf(current());
+    if (Math.abs(dy) < 10) {
+      if (fromHandle) setSheet(sizes[(i + 1) % sizes.length]);
+      return;
+    }
+    setSheet(sizes[Math.max(0, Math.min(2, i + (dy < 0 ? 1 : -1)))]);
+    // Un trascinamento finito sopra un pulsante dell'intestazione non deve anche premerlo.
+    swallowClick = true;
+    setTimeout(() => { swallowClick = false; }, 400);
+  });
+  window.addEventListener('pointercancel', (e) => { if (drag?.id === e.pointerId) drag = null; });
+  sheet.addEventListener('click', (e) => {
+    if (!swallowClick) return;
+    swallowClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   handle.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();

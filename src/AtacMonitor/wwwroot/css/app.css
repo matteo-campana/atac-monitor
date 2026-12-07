@@ -109,13 +109,13 @@ body.sheet-min .map-controls { bottom: 92px; }
   border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .18);
   height: var(--sheet-peek); display: flex; flex-direction: column; transition: height .25s;
   padding-bottom: env(safe-area-inset-bottom);
-  /* Sul telefono 100vh include lo spazio dietro la barra del browser: senza questo limite
-     il pannello espanso finisce sotto la barra superiore e la maniglia non si può più toccare. */
-  max-height: calc(100vh - var(--topbar-bottom) - 8px);
-  max-height: calc(100dvh - var(--topbar-bottom) - 8px);
+  /* Il pannello non deve mai salire sotto la barra superiore, o la maniglia non si tocca più.
+     --sheet-limit è lo spazio misurato da app.js; il calcolo con dvh vale solo prima dello script. */
+  max-height: calc(100vh - var(--topbar-bottom) - 12px);
+  max-height: var(--sheet-limit, calc(100dvh - var(--topbar-bottom) - 12px));
 }
 body.sheet-min .sheet { height: 80px; }
-body.sheet-max .sheet { height: 88vh; height: 88dvh; }
+body.sheet-max .sheet { height: var(--sheet-limit, 88dvh); }
 @media (min-width: 900px) {
   .sheet { left: 12px; right: auto; width: 420px; bottom: 12px; top: 68px; height: auto; max-height: none; border-radius: 18px; }
   body.sheet-min .sheet, body.sheet-max .sheet { height: auto; }
@@ -123,9 +123,11 @@ body.sheet-max .sheet { height: 88vh; height: 88dvh; }
   .topbar { right: auto; width: 420px; }
   .sheet-handle { display: none; }
 }
-.sheet-handle { padding: 8px 0 2px; cursor: grab; touch-action: none; display: flex; justify-content: center; }
+.sheet-handle { padding: 10px 0 6px; cursor: grab; touch-action: none; display: flex; justify-content: center; }
 .sheet-handle::before { content: ""; width: 42px; height: 5px; border-radius: 3px; background: var(--border); }
-.sheet-head { padding: 6px 16px 10px; border-bottom: 1px solid var(--border); }
+.sheet-head { padding: 2px 16px 10px; border-bottom: 1px solid var(--border); }
+/* Anche l'intestazione si trascina: il browser non deve prendersi il gesto verticale. */
+@media (max-width: 899px) { .sheet-head { touch-action: none; } }
 .sheet-body { overflow-y: auto; flex: 1; padding: 6px 0 16px; overscroll-behavior: contain; }
 
 .stop-head { display: flex; align-items: center; gap: 10px; }
