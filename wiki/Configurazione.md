@@ -8,6 +8,41 @@ Dentro l'app tutte le opzioni stanno nella sezione `Atac` della configurazione A
 `Atac__NomeOpzione` (due trattini bassi). Il `docker-compose.yml` fa da ponte tra i nomi brevi del `.env` e
 quelli del container. Dopo ogni modifica: `docker compose up -d`.
 
+## Di cosa ho bisogno?
+
+```mermaid
+flowchart TD
+    S(["Installazione base:<br>ADMIN_EMAIL, ADMIN_PASSWORD, PORT"]) --> Q1{"Vuoi mandare gli inviti<br>per email o avere<br>'Password dimenticata?'"}
+    Q1 -- sì --> E["PUBLIC_URL + MAILGUN_API_KEY,<br>MAILGUN_DOMAIN, MAILGUN_REGION"]
+    Q1 -- no --> Q2
+    E --> Q2{"Vuoi sapere come<br>si usa l'app?"}
+    Q2 -- sì --> U["UMAMI_SCRIPT_URL +<br>UMAMI_WEBSITE_ID"]
+    Q2 -- no --> Q3
+    U --> Q3{"Vuoi restare su<br>una versione precisa?"}
+    Q3 -- sì --> I["IMAGE=ghcr.io/…:X.Y.Z"]
+    Q3 -- no --> Q4
+    I --> Q4{"Hai modificato<br>il codice?"}
+    Q4 -- sì --> SC["SOURCE_CODE_URL<br>= il tuo fork"]
+    Q4 -- no --> F(["Fatto: docker compose up -d"])
+    SC --> F
+```
+
+Un `.env` completo di esempio:
+
+```dotenv
+ADMIN_EMAIL=tu@example.com
+ADMIN_PASSWORD='una-password-lunga'
+PORT=8080
+BACKGROUND_INTERVAL=60
+HISTORY_DAYS=42
+PUBLIC_URL=https://bus.tuodominio.it
+MAILGUN_API_KEY=la-tua-chiave
+MAILGUN_DOMAIN=mg.tuodominio.it
+MAILGUN_REGION=eu
+UMAMI_SCRIPT_URL=https://umami.tuodominio.it/script.js
+UMAMI_WEBSITE_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+```
+
 ## Opzioni
 
 ### Base

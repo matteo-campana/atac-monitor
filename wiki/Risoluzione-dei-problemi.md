@@ -6,6 +6,23 @@ Il primo passo è quasi sempre il log:
 docker compose logs --tail 200 atac-monitor
 ```
 
+## Da dove partire
+
+```mermaid
+flowchart TD
+    A{"La pagina si apre?"} -- no --> A1{"curl localhost:8080/healthz<br>dal server risponde?"}
+    A1 -- no --> A2["docker compose logs:<br>container fermo o unhealthy (RAM?)"]
+    A1 -- sì --> A3["Problema del proxy o del tunnel:<br>destinazione, porta, DNS"]
+    A -- "sì, ma bianca" --> B1["Cloudflare: spegni Rocket Loader<br>ed Email Obfuscation"]
+    A -- sì --> L{"Riesci ad accedere?"}
+    L -- no --> L1["'Password dimenticata?'<br>oppure reset-admin"]
+    L -- sì --> D{"Vedi gli arrivi?"}
+    D -- "Sto scaricando i dati ATAC…" --> D1["Il server non raggiunge<br>romamobilita.it"]
+    D -- "Feed ATAC non raggiungibile" --> D2["Temporaneo: l'app riprova"]
+    D -- "nessuna fermata" --> D3["Segui almeno una linea<br>e consenti la posizione (HTTPS)"]
+    D -- sì --> OK(["Tutto a posto"])
+```
+
 ## Problemi comuni
 
 | Sintomo | Causa e soluzione |

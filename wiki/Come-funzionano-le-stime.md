@@ -9,16 +9,21 @@ Bus Roma **non usa le previsioni ufficiali ATAC**. Calcola gli arrivi da sé, pa
 Il codice è in [`Realtime/`](https://github.com/matteo-campana/atac-monitor/tree/main/src/AtacMonitor/Realtime) e
 [`Eta/`](https://github.com/matteo-campana/atac-monitor/tree/main/src/AtacMonitor/Eta).
 
-```
-feed posizioni ──► VehicleTracker ──► passaggi alle fermate ──► "Appena passati"
-                        │                     │
-                        │                     ├──► tempi tra fermate ──► TravelTimeModel ──► SQLite
-                        │                     └──► EtaAccuracyTracker (verifica delle stime)
-                        ▼
-                  EtaCalculator ◄── TravelTimeModel (storico + orario)
-                        │
-                        ▼
-                "7 min · 5–10"
+```mermaid
+flowchart TB
+    F["🛰️ Feed posizioni<br>GTFS-Realtime"] --> T["VehicleTracker<br>bus sul tracciato"]
+    T --> P["Passaggi<br>alle fermate"]
+    P --> AP["🕘 Appena passati"]
+    P --> O["Tempi reali<br>tra fermate"]
+    O --> DB[("SQLite<br>SegmentObservations")]
+    O --> M["TravelTimeModel<br>storico + orario"]
+    G["📅 GTFS statico<br>tempi da orario"] --> M
+    T --> E["EtaCalculator"]
+    M --> E
+    E --> UI["⏱️ 7 min · 5–10"]
+    UI --> A["EtaAccuracyTracker"]
+    P --> A
+    A --> DB2[("SQLite<br>EtaEvaluations")]
 ```
 
 ## 1. Il bus sul tracciato
@@ -74,9 +79,48 @@ basso    = (n · 20° percentile + 4 · orario · 0,85) / (n + 4)
 alto     = (n · 80° percentile + 4 · orario · 1,30) / (n + 4)
 ```
 
-All'inizio decide l'orario; dopo qualche giorno di storico prevalgono i dati reali.
+All'inizio decide l'orario; dopo qualche giorno di storico prevalgono i dati reali:
+
+| Misure nella fascia (n) | Peso dell'orario | Peso delle misure reali |
+|---|---|---|
+| 0–2 | 100% (solo orario, intervallo −15% / +30%) | 0% |
+| 4 | 50% | 50% |
+| 12 | 25% | 75% |
+| 20 | 17% | 83% |
+| 40 (massimo per ora) | 9% | 91% |
+
+```mermaid
+flowchart TD
+    A["Tratto A → B<br>giorno feriale, ore 8"] --> B{"Misure reali<br>nella fascia ≥ 6?"}
+    B -- no --> C["Aggiungi le misure<br>delle ore 7 e 9"]
+    B -- sì --> D
+    C --> D{"Misure ≥ 3?"}
+    D -- no --> E["Solo orario<br>(×0,85 – ×1,30)"]
+    D -- sì --> F["Mediana e percentili 20°/80°<br>mescolati con l'orario (peso 4)"]
+    E --> G["Tempo del tratto:<br>centrale, basso, alto"]
+    F --> G
+```
 
 ## 4. L'arrivo di un bus in viaggio
+
+```mermaid
+flowchart LR
+    BUS(("🚌")) -- "resto del<br>tratto 1" --> S1["fermata 1"] -- "tratto 2" --> S2["fermata 2"] -- "tratto 3" --> S3["📍 tua<br>fermata"]
+```
+
+**Esempio.** Un 81 è a metà di un tratto da 90 s, poi mancano due tratti da 120 s e 100 s (dal modello). Negli
+ultimi 8 minuti ha impiegato il 30% in più del previsto:
+
+| Passo | Calcolo | Risultato |
+|---|---|---|
+| Somma dei tratti | 45 + 120 + 100 | 265 s |
+| Andatura (8 min osservati → correzione all'80%) | 1 + 0,30 × 0,8 | 1,24 |
+| Correzione: 1 + 0,24 × 0,7 ≈ +17% sul primo tratto, un po' meno sui successivi | 52 + 139 + 114 | ~305 s |
+| Meno la sosta alla tua fermata | − 20 s | ~285 s |
+| Meno l'età della posizione (es. 40 s fa) | − 40 s | **~245 s ≈ 4 min** |
+| Intervallo | percentili 20°/80° ± 30% dell'età della posizione | es. **3–6 min** |
+
+I numeri sono indicativi: il calcolo esatto è in `EtaCalculator.Travel`.
 
 L'[`EtaCalculator`](https://github.com/matteo-campana/atac-monitor/blob/main/src/AtacMonitor/Eta/EtaCalculator.cs) somma i tratti che mancano tra la
 posizione del bus e la fermata (il primo solo per la parte non ancora percorsa), usando per ciascuno l'ora
@@ -108,6 +152,8 @@ Il pannello mostra fino a **3 arrivi per direzione** entro **90 minuti**, e i bu
 **30 minuti**.
 
 ## 6. "Esci tra X min"
+
+Le etichette e i colori sono spiegati in [Guida utente › Esci tra X min](Guida-utente#esci-tra-x-min).
 
 È calcolato **nel browser** ([`geo.js`](https://github.com/matteo-campana/atac-monitor/blob/main/src/AtacMonitor/wwwroot/js/geo.js)), con la stima
 **più ottimistica** dell'arrivo (il bus potrebbe essere in anticipo):

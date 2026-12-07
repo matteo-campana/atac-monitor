@@ -10,6 +10,15 @@ e lo mandi tu. Con [Mailgun](https://www.mailgun.com):
 L'app contatta Mailgun **solo dal server** e solo quando un amministratore invia un invito o un'email di prova,
 o quando qualcuno chiede il link per una nuova password.
 
+## Cosa si attiva con quali impostazioni
+
+| Funzione | `MAILGUN_*` | `PUBLIC_URL` |
+|---|---|---|
+| Inviti per email a una persona o a una mailing list | ✅ serve | consigliato (altrimenti si usa l'indirizzo con cui apri il pannello) |
+| Email di prova da Amministrazione → Sistema | ✅ serve | — |
+| ✉ "manda il link per una nuova password" in Utenti | ✅ serve | ✅ serve |
+| "Password dimenticata?" nella pagina di accesso | ✅ serve | ✅ serve |
+
 ## Configurazione
 
 1. In Mailgun verifica un dominio di invio (*Sending → Domains*), per esempio `mg.tuodominio.it`.
@@ -50,6 +59,24 @@ Con Mailgun **e** `PUBLIC_URL` configurati, nella pagina di accesso compare **"P
 2. il link vale **un'ora** e **una sola volta**; dopo il cambio si entra subito nell'app e le sessioni aperte
    sugli altri dispositivi si chiudono entro un minuto;
 3. se l'account era bloccato per troppi tentativi falliti, viene sbloccato.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Utente
+    participant A as Bus Roma
+    participant M as Mailgun
+    U->>A: "Password dimenticata?" + email
+    A->>A: limite: 20 richieste/min per IP,<br>1 email ogni 5 min per account
+    alt l'account esiste
+        A->>M: email con PUBLIC_URL/reset-password.html#u=…&t=…
+        M-->>U: email "Reimposta la password di Bus Roma"
+    end
+    A-->>U: risposta sempre uguale, che l'account esista o no
+    U->>A: apre il link (entro 1 ora) e sceglie la nuova password
+    A->>A: verifica il token (una volta sola), sblocca l'account,<br>chiude le altre sessioni entro 1 minuto
+    A-->>U: accesso all'app
+```
 
 Accorgimenti di sicurezza:
 

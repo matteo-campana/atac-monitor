@@ -1,7 +1,13 @@
 # Amministrazione
 
 La pagina di amministrazione si apre dal **menu ☰ → Amministrazione** (indirizzo `/admin.html`) ed è
-visibile solo agli amministratori. Ha tre schede: **Inviti**, **Utenti** e **Sistema**.
+visibile solo agli amministratori. Ha tre schede:
+
+| Scheda | A cosa serve |
+|---|---|
+| [Inviti](#inviti) | Creare link di registrazione, per una persona o per un gruppo, e vedere chi li ha usati. |
+| [Utenti](#utenti) | Promuovere amministratori, reimpostare password, eliminare account. |
+| [Sistema](#sistema) | Stato dei dati ATAC e del feed, email, accuratezza delle stime. |
 
 ## Il primo amministratore
 
@@ -12,6 +18,20 @@ permessi: è l'accesso di emergenza. La password invece non viene mai riscritta 
 ## Inviti
 
 Bus Roma non ha registrazione libera: ogni account nasce da un invito.
+
+<p align="center"><img src="https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/docs/screenshots/admin-invites.webp" width="800" alt="Scheda Inviti: nuovo invito per più persone ed elenco degli inviti con gli iscritti"></p>
+
+### Quale invito scegliere
+
+```mermaid
+flowchart TD
+    A{"Quante persone?"} -- "una" --> B{"Conosci la sua email<br>e Mailgun è attivo?"}
+    A -- "un gruppo" --> C{"Hai una mailing list<br>su Mailgun?"}
+    B -- sì --> B1["Per una persona + email<br>→ parte l'email, vale solo per quell'indirizzo"]
+    B -- no --> B2["Per una persona senza email<br>→ copi il link e lo mandi tu"]
+    C -- sì --> C1["Per più persone + mailing list<br>→ l'email arriva a tutti gli iscritti"]
+    C -- no --> C2["Per più persone<br>→ un link da condividere (es. in un gruppo)"]
+```
 
 | Tipo | Vale per | Note |
 |---|---|---|
@@ -28,9 +48,70 @@ Bus Roma non ha registrazione libera: ogni account nasce da un invito.
 - Se l'invio dell'email non riesce, l'invito resta valido e appare come "email non inviata": riprova con ✉.
 - I codici d'invito usano un alfabeto senza caratteri ambigui (niente `0/O`, `1/I/L`).
 
+### Pulsanti della tabella
+
+| Pulsante | Azione |
+|---|---|
+| ▸ codice | Apre i dettagli: chi l'ha creato, scadenza, esito dell'email, link completo ed elenco dei registrati. |
+| 🔗 | Copia di nuovo il link negli appunti. |
+| ✉ | Rinvia l'email (se l'invito era partito per email). |
+| ✕ | Elimina un invito mai usato. |
+| ⏻ | Disattiva un invito già usato da qualcuno (l'elenco dei registrati resta). |
+| Attivi / Tutti | Mostra solo gli inviti ancora utilizzabili oppure anche quelli esauriti, scaduti e disattivati. |
+
+### Ciclo di vita di un invito
+
+```mermaid
+stateDiagram-v2
+    [*] --> Attivo: Crea invito
+    Attivo --> Attivo: registrazione<br>(iscritti < massimo)
+    Attivo --> Esaurito: ultima registrazione<br>disponibile
+    Attivo --> Scaduto: passa la data<br>di scadenza
+    Attivo --> Disattivato: ⏻ (già usato)
+    Attivo --> [*]: ✕ (mai usato, eliminato)
+    Esaurito --> [*]
+    Scaduto --> [*]
+    Disattivato --> [*]
+```
+
+### Cosa succede quando qualcuno usa il link
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Amministratore
+    participant App as Bus Roma
+    actor Amico
+    Admin->>App: Crea invito (tipo, durata, nota, email)
+    App-->>Admin: link copiato negli appunti<br>(o email inviata con Mailgun)
+    Admin-->>Amico: manda il link
+    Amico->>App: apre /login.html?invito=CODICE
+    App-->>Amico: modulo di registrazione<br>con codice (ed email) già compilati
+    Amico->>App: email + password
+    App->>App: controlla stato, scadenza,<br>email riservata, posti liberi
+    App-->>Amico: account creato, è dentro l'app
+    Note over Admin,App: L'iscrizione compare nei dettagli dell'invito<br>e nella colonna "Invito" degli utenti
+```
+
+Gli errori che può vedere chi si registra:
+
+| Messaggio | Causa |
+|---|---|
+| Codice d'invito non valido. | Il codice non esiste (o è stato eliminato). |
+| Questo invito è già stato usato. | Invito personale già usato. |
+| Questo link ha raggiunto il numero massimo di iscrizioni. | Link per più persone esaurito. |
+| Questo invito è scaduto: chiedine uno nuovo. | Passata la scadenza. |
+| Questo invito è stato disattivato. | Disattivato dall'amministratore. |
+| Questo invito è riservato a un altro indirizzo… | Invito per email usato con un'altra email. |
+
 Per gli inviti via email vedi [[Email con Mailgun]].
 
 ## Utenti
+
+<p align="center"><img src="https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/docs/screenshots/admin-users.webp" width="800" alt="Scheda Utenti con email, data di registrazione, profili, invito usato e pulsanti"></p>
+
+La tabella mostra per ogni account l'email, la data di registrazione, quanti profili ha e con quale invito si
+è registrato.
 
 | Pulsante | Azione |
 |---|---|
@@ -49,6 +130,8 @@ Il cookie di login viene confrontato con il database **ogni minuto**: un cambio 
 sessioni e un cambio di permessi diventa effettivo entro un minuto.
 
 ## Sistema
+
+<p align="center"><img src="https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/docs/screenshots/admin-system.webp" width="800" alt="Scheda Sistema: stato dei dati ATAC e del feed, configurazione delle email"></p>
 
 ### Stato
 

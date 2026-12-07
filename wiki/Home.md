@@ -12,6 +12,24 @@ quando uscire di casa. La tua posizione resta sul telefono.
   <img src="https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/docs/screenshots/desktop.webp" alt="Bus Roma su desktop" width="800">
 </p>
 
+## Com'è fatta
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/docs/screenshots/mobile-arrivals.webp" width="180" alt="Arrivi"><br><sub>Arrivi ed "Esci tra"</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/docs/screenshots/mobile-alerts.webp" width="180" alt="Avvisi ATAC"><br><sub>Avvisi ATAC</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/docs/screenshots/mobile-stop.webp" width="180" alt="Fermate sulla mappa"><br><sub>Fermate e linee</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/matteo-campana/atac-monitor/main/docs/screenshots/mobile-dark.webp" width="180" alt="Tema scuro"><br><sub>Tema scuro</sub></td>
+  </tr>
+</table>
+
+```mermaid
+flowchart LR
+    RM["🚌 Roma Mobilità<br>orari · posizioni · avvisi"] --> S["🏠 Bus Roma<br>sul tuo server"]
+    S -- "arrivi stimati<br>mappa · avvisi" --> P["📱 Telefoni<br>tuoi e degli amici"]
+    P -. "la posizione<br>resta qui" .-> P
+```
+
 ## Da dove iniziare
 
 | Se vuoi… | Leggi |

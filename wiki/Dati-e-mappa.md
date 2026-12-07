@@ -30,10 +30,35 @@ Il modello si salva in `/data/gtfs/model.bin` ([`GtfsSerializer`](https://github
 binario con intestazione `ATAC` e numero di versione): ai riavvii successivi si carica in pochi secondi senza
 riscaricare nulla. Lo zip viene cancellato dopo l'import.
 
+```mermaid
+flowchart TD
+    Z["📦 rome_static_gtfs.zip<br>~50 MB, ~6 milioni di orari"] --> F1["Filtra: solo bus e tram,<br>solo fermate vere"]
+    F1 --> F2["Raggruppa le corse<br>in percorsi tipo"]
+    F2 --> F3["Tempi medi tra fermate<br>per tipo di giorno e ora"]
+    F2 --> F4["Distanza di ogni fermata<br>lungo il tracciato"]
+    F3 & F4 --> MOD["Modello compatto in memoria<br>~430 linee, ~8300 fermate, ~1200 percorsi tipo"]
+    MOD --> BIN[("/data/gtfs/model.bin")]
+```
+
 **Aggiornamento.** Ogni notte alle `GtfsUpdateHour` (default 4) il server fa una richiesta HEAD allo zip e
 confronta `Last-Modified` (o la dimensione) con quella salvata. Se è cambiato, scarica e reimporta; il nuovo
 modello sostituisce quello vecchio in blocco, e il tracciamento dei mezzi riparte da zero perché gli indici
 cambiano. Si può forzare da **Amministrazione → Sistema → Riscarica dati ATAC**.
+
+```mermaid
+flowchart TD
+    A(["Avvio"]) --> B{"Esiste model.bin?"}
+    B -- sì --> C["Carica il modello<br>(pochi secondi)"]
+    B -- no --> D
+    C --> N(["Ogni notte alle GtfsUpdateHour"])
+    N --> H["HEAD sullo zip:<br>Last-Modified o dimensione"]
+    H --> V{"Uguale a version.txt?"}
+    V -- sì --> N
+    V -- no --> D["Scarica e importa"]
+    MAN["Riscarica dati ATAC<br>(Amministrazione)"] --> D
+    D --> S["Sostituisce il modello in blocco,<br>salva model.bin e version.txt,<br>azzera il tracciamento dei mezzi"]
+    S --> N
+```
 
 ## Avvisi di servizio
 
@@ -64,6 +89,14 @@ ricompilare) e poi in `/app/map/roma.pmtiles`. Lo serve su `/map/roma.pmtiles` *
 autenticati**, con richieste HTTP Range: il browser scarica solo i pezzi che servono. Lo disegna
 protomaps-leaflet, con tema chiaro o scuro.
 
+```mermaid
+flowchart LR
+    A{"/data/map/roma.pmtiles<br>esiste?"} -- sì --> U["Usa quella<br>(sostituibile senza ricompilare)"]
+    A -- no --> B{"/app/map/roma.pmtiles<br>(nell'immagine)?"}
+    B -- sì --> U2["Usa la mappa inclusa"]
+    B -- no --> O["Tile online di OpenStreetMap,<br>ricerca indirizzi spenta"]
+```
+
 **Se manca** l'app ripiega sulle tile online di `tile.openstreetmap.org` e la ricerca indirizzi non è
 disponibile.
 
@@ -89,6 +122,20 @@ costruisce un indice di **vie, numeri civici e luoghi con nome**. L'indirizzo ce
   premia la corrispondenza esatta e penalizza le parole in più; a parità vince il risultato più vicino.
 - Se il civico manca si propone il più vicino **sullo stesso lato** della strada (pari/dispari).
 - `/api/geocode/reverse` dà l'indirizzo più vicino a un punto ("Parti da qui").
+
+Come viene trattata una ricerca:
+
+| Passo | Esempio |
+|---|---|
+| Testo scritto | `P.za S. Giovanni in Laterano 4` |
+| Separazione del civico | `p.za s. giovanni in laterano` + `4` |
+| Minuscole, accenti, abbreviazioni | `piazza s giovanni in laterano` |
+| Confronto per inizio di parola, in qualsiasi ordine | trova "Piazza di San Giovanni in Laterano" |
+| Ordinamento | corrispondenza più esatta, poi più vicina alla posizione |
+| Civico | il 4 se c'è, altrimenti il più vicino con la stessa parità |
+
+L'indice della mappa inclusa contiene circa **25.000 vie, 73.000 numeri civici e 45.000 luoghi** e si costruisce in
+pochi secondi.
 
 ## Attribuzioni
 

@@ -13,6 +13,20 @@ raggruppate per area in `src/AtacMonitor/Api/*Endpoints.cs`.
 - **Rate limit** su `/api/auth/*`: 20 richieste al minuto per indirizzo IP, poi `429`.
 - Un percorso `/api/…` inesistente risponde `404`.
 
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as Script / browser
+    participant A as Bus Roma
+    S->>A: POST /api/auth/login {email, password}
+    A-->>S: 200 {email, isAdmin} + Set-Cookie: atac_auth
+    S->>A: GET /api/profiles/ (cookie)
+    A-->>S: [{id: 1, name: "Casa → Lavoro", lines, stops}]
+    S->>A: GET /api/profiles/1/live?stop=70549&interval=30
+    A-->>S: {vehicles, arrivals, passed, alerts}
+    Note over S,A: ripetere ogni 30 s, con refresh=true per forzare la lettura
+```
+
 Esempio con `curl`:
 
 ```bash
@@ -20,6 +34,20 @@ curl -c cookie.txt -H 'Content-Type: application/json' \
   -d '{"email":"tu@example.com","password":"…"}' https://bus.tuodominio.it/api/auth/login
 curl -b cookie.txt https://bus.tuodominio.it/api/profiles/
 ```
+
+### Codici di risposta
+
+| Codice | Quando |
+|---|---|
+| `200` / `204` | Tutto bene (204 senza corpo). |
+| `202` | Operazione avviata in sottofondo (`/api/admin/gtfs/update`). |
+| `400` | Richiesta non valida: il messaggio in `error` spiega perché. |
+| `401` | Manca il cookie o la sessione è scaduta. |
+| `403` | Serve un amministratore. |
+| `404` | Risorsa inesistente (o profilo di un altro utente). |
+| `429` | Troppe richieste di autenticazione dallo stesso IP. |
+| `502` | Mailgun ha rifiutato l'invio. |
+| `503` | Dati ATAC o indice degli indirizzi in preparazione (`loading: true`). |
 
 ## Pubbliche
 

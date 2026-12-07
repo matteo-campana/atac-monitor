@@ -8,6 +8,81 @@ Bus Roma usa **SQLite** in un solo file, `/data/app.db`, con **Entity Framework 
 - Le date si salvano e si rileggono in **UTC**.
 - I profili si caricano con *split query*, per non moltiplicare righe di linee e fermate.
 
+## Schema
+
+```mermaid
+erDiagram
+    AspNetUsers ||--o{ Profiles : "ha"
+    Profiles ||--o{ ProfileLines : "segue"
+    Profiles ||--o{ ProfileStops : "preferisce"
+    AspNetUsers ||--o{ Invites : "crea"
+    Invites ||--o{ InviteRedemptions : "usato da"
+    AspNetUsers |o--o{ InviteRedemptions : "registrato con"
+
+    AspNetUsers {
+        string Id PK
+        string Email
+        bool IsAdmin
+        datetime CreatedAt
+    }
+    Profiles {
+        int Id PK
+        string UserId FK
+        string Name
+        int SortOrder
+    }
+    ProfileLines {
+        int Id PK
+        int ProfileId FK
+        string RouteId
+    }
+    ProfileStops {
+        int Id PK
+        int ProfileId FK
+        string StopId
+    }
+    Invites {
+        string Code PK
+        string CreatedById
+        datetime ExpiresAt
+        int MaxUses
+        int UseCount
+        string Email
+        string MailingList
+        datetime RevokedAt
+    }
+    InviteRedemptions {
+        long Id PK
+        string InviteCode FK
+        string UserId
+        string Email
+        datetime RedeemedAt
+    }
+    SegmentObservations {
+        long Id PK
+        string FromStopId
+        string ToStopId
+        string RouteId
+        long DepartedAt
+        byte DayType
+        byte Hour
+        float Seconds
+    }
+    EtaEvaluations {
+        long Id PK
+        string RouteId
+        string StopId
+        long PredictedAt
+        int HorizonSec
+        float ErrorSec
+        bool InInterval
+        bool Live
+    }
+```
+
+`SegmentObservations` ed `EtaEvaluations` non sono legate agli utenti: contengono solo linee, fermate e tempi.
+`RouteId` e `StopId` sono gli identificativi del GTFS, che sta in memoria e non nel database.
+
 ## Tabelle
 
 ### Utenti (Identity)

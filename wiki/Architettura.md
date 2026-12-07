@@ -4,24 +4,29 @@ Bus Roma è **un solo processo ASP.NET Core** (.NET 11) in un solo container: se
 espone le API, legge i feed di Roma Mobilità in sottofondo e salva i dati in SQLite. Non ci sono code,
 cache esterne o altri servizi.
 
-```
-Roma Mobilità (GTFS + GTFS-Realtime)
-          │  orari ogni notte, posizioni ogni 30–60 s, avvisi ogni 5 min
-          ▼
-┌─────────────────────────── container ───────────────────────────┐
-│  ASP.NET Core (.NET 11)                                         │
-│   ├─ Gtfs/       import orari → modello compatto in memoria     │
-│   ├─ Realtime/   bus sul tracciato, passaggi, avvisi ATAC       │
-│   ├─ Eta/        stime d'arrivo e loro accuratezza              │
-│   ├─ Map/        mappa PMTiles + ricerca indirizzi offline      │
-│   ├─ Mail/       inviti e reset password con Mailgun (opz.)     │
-│   └─ Api/        login, profili, tempo reale, amministrazione   │
-│  SQLite (/data/app.db) · mappa di Roma (/app/map/roma.pmtiles)  │
-└─────────────────────────────────────────────────────────────────┘
-          ▲  HTTPS (proxy / tunnel)
-          │
-   Browser: Leaflet + HTML/JS senza build
-   (posizione GPS, tempo a piedi e fermata più vicina calcolati qui)
+```mermaid
+flowchart TB
+    RM["🚌 Roma Mobilità<br>GTFS · posizioni · avvisi"]
+    subgraph C["📦 Container ASP.NET Core"]
+        direction TB
+        G["Gtfs/<br>orari → modello in memoria"]
+        RT["Realtime/<br>bus sul tracciato · passaggi · avvisi"]
+        E["Eta/<br>stime e accuratezza"]
+        MP["Map/<br>PMTiles · indirizzi"]
+        ML["Mail/<br>Mailgun (opz.)"]
+        API["Api/<br>login · profili · live · admin"]
+        DB[("SQLite<br>/data/app.db")]
+        PM[("roma.pmtiles")]
+        G --> RT --> E --> API
+        MP --> API
+        ML --> API
+        API <--> DB
+        RT --> DB
+        PM --> MP
+    end
+    RM -- "orari, ogni notte" --> G
+    RM -- "posizioni ogni 30–60 s,<br>avvisi ogni 5 min" --> RT
+    B["🌐 Browser<br>Leaflet + HTML/JS senza build<br>GPS · tempo a piedi · fermata più vicina"] <-- "HTTPS via proxy" --> API
 ```
 
 ## Componenti del server
@@ -51,7 +56,46 @@ Roma Mobilità (GTFS + GTFS-Realtime)
 Un client "con l'app aperta" è registrato a ogni chiamata a `/api/profiles/{id}/live` e scade da solo dopo
 circa il doppio dell'intervallo scelto.
 
+### Ogni quanto si legge il feed delle posizioni
+
+```mermaid
+flowchart TD
+    A{"Dati GTFS pronti?"} -- no --> W["Attende"]
+    A -- sì --> B{"Qualcuno ha l'app aperta<br>con aggiornamento automatico?"}
+    B -- sì --> I1["Ogni N s = l'intervallo più breve scelto<br>(mai sotto MinFetchIntervalSeconds = 10)"]
+    B -- no --> C{"Qualcuno segue delle linee<br>e BackgroundIntervalSeconds > 0?"}
+    C -- sì --> I2["Ogni BackgroundIntervalSeconds<br>(default 60 s), per lo storico"]
+    C -- no --> I3["Nessuna lettura automatica"]
+    R["⟳ refresh=true<br>o prima richiesta"] --> X["Lettura subito, salvo<br>un'altra negli ultimi 10 s"]
+```
+
 ## Il percorso di una richiesta "live"
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant API as /api/profiles/{id}/live
+    participant RT as RealtimeService
+    participant AL as ServiceAlertsService
+    participant LB as LiveBuilder
+    participant R as romamobilita.it
+    B->>API: GET ?stop=70549&interval=30
+    API->>RT: Touch(client, 30 s)
+    opt refresh=true o nessuna lettura ancora
+        API->>RT: RefreshNow()
+        RT->>R: feed posizioni (.pb)
+        R-->>RT: ~1400 veicoli
+        RT->>RT: tracker, passaggi, storico, verifica stime
+    end
+    API->>AL: EnsureLoaded() (attesa massima pochi secondi)
+    API->>LB: Build(linee seguite, fermata, adesso)
+    LB-->>API: veicoli, arrivi, passati, avvisi
+    API-->>B: JSON
+    B->>B: fermata più vicina, tempo a piedi,<br>"Esci tra" (la posizione non esce dal telefono)
+```
+
+In parole:
 
 1. Il browser chiama `GET /api/profiles/{id}/live?stop=…&interval=30` ogni 30 s (o quando si preme ⟳ con
    `refresh=true`).

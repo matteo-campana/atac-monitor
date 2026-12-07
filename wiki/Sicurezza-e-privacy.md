@@ -5,6 +5,38 @@ privato e quali difese ci sono.
 
 ## Privacy
 
+### Dove vanno i dati
+
+```mermaid
+flowchart LR
+    subgraph T["📱 Telefono"]
+        GPS["Posizione GPS"]
+        CALC["Fermata più vicina<br>tempo a piedi · Esci tra"]
+        LS["localStorage:<br>partenza, fermata, recenti"]
+        GPS --> CALC
+    end
+    subgraph S["🏠 Server di casa"]
+        DB[("Email, profili, inviti,<br>tempi dei bus")]
+        IDX["Ricerca indirizzi<br>e mappa"]
+    end
+    RM["🚌 Roma Mobilità"]
+    T -- "profilo + id fermata<br>(mai coordinate GPS)" --> S
+    T -- "testo dell'indirizzo cercato<br>(non salvato)" --> IDX
+    S -- "solo letture dei feed" --> RM
+    S -. "solo se configurato:<br>inviti e reset" .-> MG["✉️ Mailgun"]
+    T -. "solo se configurato:<br>eventi filtrati" .-> UM["📊 Umami"]
+```
+
+| Dato | Telefono | Server di casa | Esterni |
+|---|---|---|---|
+| Posizione GPS | ✅ | ❌ mai | ❌ |
+| Partenza e fermata scelte | ✅ localStorage | ❌ | ❌ |
+| Indirizzo cercato | ✅ | passa, non salvato | ❌ |
+| Email e password (hash) | — | ✅ | Mailgun solo per le email inviate |
+| Linee seguite e preferite | — | ✅ | ❌ |
+| Eventi d'uso | — | — | Umami, solo se attivo e senza dati personali |
+| Tempi dei bus | — | ✅ non legati agli utenti | ❌ |
+
 ### La posizione resta sul telefono
 
 La posizione GPS **non viene mai inviata al server**. Fermata più vicina, tempo a piedi ed "esci tra" si

@@ -19,6 +19,15 @@ L'app carica lo script nelle pagine e autorizza da sola l'origine di Umami nella
 (`script-src` e `connect-src`). `UMAMI_SCRIPT_URL` dev'essere raggiungibile **dal browser** di chi usa l'app,
 non solo dal server. Se l'app è in HTTPS, anche Umami deve esserlo.
 
+```mermaid
+flowchart LR
+    UI["Interfaccia<br>(es. aggiungi linea 81)"] -- "track('aggiungi-linea', {linea: '81'})" --> S["stats.js<br>sanitize()"]
+    S -- "evento non in EVENTS" --> X["🗑 scartato"]
+    S -- "chiave non ammessa o valore<br>non breve/generico" --> X2["🗑 chiave tolta"]
+    S -- "solo dati ammessi" --> U["Script Umami<br>(se configurato)"]
+    U --> I[("La tua istanza Umami")]
+```
+
 ## Eventi
 
 Oltre alle visite l'app invia alcuni **eventi** (sezione *Events* di Umami):

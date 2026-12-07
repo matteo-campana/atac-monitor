@@ -3,6 +3,28 @@
 Bus Roma gira in **un solo container Docker**. L'immagine è già pronta su GitHub Container Registry e
 contiene anche la mappa di Roma.
 
+## Come si collegano i pezzi
+
+```mermaid
+flowchart LR
+    subgraph casa["🏠 Il tuo server"]
+        direction LR
+        P["Reverse proxy<br>(es. Nginx Proxy Manager)"] -- "http :8080" --> C["📦 atac-monitor<br>container"]
+        C --- V[("Volume /data<br>app.db · keys · gtfs")]
+    end
+    U["📱 Telefoni e PC<br>degli utenti"] -- "HTTPS" --> T["Tunnel o dominio<br>(es. Cloudflare)"] --> P
+    C -- "HTTPS in uscita" --> R["🚌 romamobilita.it<br>orari · posizioni · avvisi"]
+    C -. "facoltativo" .-> M["✉️ Mailgun"]
+    U -. "facoltativo" .-> Z["📊 Umami"]
+```
+
+| Passo | Tempo | Pagina |
+|---|---|---|
+| 1. Installare e avviare il container | 5 minuti | questa |
+| 2. Renderlo raggiungibile in HTTPS | 10–30 minuti | [Accesso da fuori casa](#accesso-da-fuori-casa) |
+| 3. Primo accesso, linee e inviti | 5 minuti | [[Amministrazione]] |
+| 4. Facoltativo: email e statistiche | 15 minuti | [[Email con Mailgun]], [[Statistiche con Umami]] |
+
 ## Requisiti
 
 - un server Linux **x86-64** con Docker e il plugin Docker Compose;
@@ -46,6 +68,28 @@ Nel giro di un minuto devono comparire:
 - `GTFS importato in …` (al primo avvio l'app scarica circa 50 MB di orari ATAC e li elabora in ~30 s)
 - `Indice indirizzi pronto in …`
 
+Ecco cosa succede al primo avvio:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant D as Docker
+    participant A as atac-monitor
+    participant DB as /data/app.db
+    participant R as romamobilita.it
+    D->>A: avvio
+    A->>DB: crea il database e applica le migrazioni
+    A->>DB: crea l'amministratore da ADMIN_EMAIL e ADMIN_PASSWORD
+    A->>R: scarica il GTFS statico (~50 MB)
+    R-->>A: zip degli orari
+    A->>A: importa bus e tram (~30 s) e salva gtfs/model.bin
+    A->>A: costruisce l'indice degli indirizzi dalla mappa
+    Note over A: /healthz → gtfsReady: true
+    D->>A: healthcheck ogni 60 s → "healthy"
+```
+
+Ai riavvii successivi il modello si carica da `gtfs/model.bin` in pochi secondi, senza riscaricare nulla.
+
 Poi verifica lo stato:
 
 ```bash
@@ -57,18 +101,31 @@ docker ps --filter name=atac-monitor   # dopo un paio di minuti lo stato diventa
 Apri `http://<host>:8080`, accedi con le credenziali dell'amministratore e aggiungi le tue linee dal menu ☰.
 Per invitare gli amici vedi [[Amministrazione]].
 
+### Checklist dopo l'installazione
+
+| Controllo | Come | Atteso |
+|---|---|---|
+| Il container è sano | `docker ps --filter name=atac-monitor` | `healthy` dopo un paio di minuti |
+| I dati ATAC sono pronti | `curl -s http://localhost:8080/healthz` | `"gtfsReady":true` |
+| L'amministratore esiste | `docker compose logs \| grep Amministratore` | `Amministratore … creato` |
+| Il login funziona | apri `http://<host>:8080` | entri con `ADMIN_EMAIL` |
+| Il feed è letto | Amministrazione → Sistema | "Ultima lettura feed" recente, veicoli in servizio > 0 |
+| La posizione funziona | apri l'app dal telefono **in HTTPS** | il browser chiede il permesso |
+
 ## Accesso da fuori casa
 
 Qualunque reverse proxy con HTTPS va bene. La guida completa
 [docs/deploy.md](https://github.com/matteo-campana/atac-monitor/blob/main/docs/deploy.md) spiega passo passo la combinazione **Nginx Proxy Manager +
 Cloudflare Tunnel**. I punti da ricordare:
 
-- l'app si fida delle intestazioni `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Forwarded-Host` del proxy;
-- i WebSocket non servono: l'interfaccia interroga il server a intervalli;
-- su Cloudflare **disattiva Rocket Loader** ed **Email Address Obfuscation** per il dominio dell'app:
-  inseriscono script nelle pagine e la Content Security Policy li blocca (pagina bianca o pulsanti che
-  non rispondono);
-- Cloudflare Access davanti al login è facoltativo: l'app ha già login, inviti e blocco dopo troppi tentativi.
+| Impostazione | Valore | Perché |
+|---|---|---|
+| Destinazione del proxy | `http://<ip-del-server>:8080` | l'app parla solo http; l'HTTPS lo fa il proxy |
+| `X-Forwarded-For`, `-Proto`, `-Host` | inoltrate dal proxy (di solito è già così) | l'app le usa per il limite di tentativi per IP e per i link d'invito |
+| WebSocket | non servono | l'interfaccia interroga il server a intervalli |
+| Rocket Loader (Cloudflare) | **spento** | inserisce script bloccati dalla CSP |
+| Email Address Obfuscation (Cloudflare) | **spento** | idem |
+| Cloudflare Access | facoltativo | l'app ha già login, inviti e blocco dei tentativi |
 
 ### Proxy nella stessa rete Docker
 
@@ -104,6 +161,16 @@ Utenti, profili e storico restano nel volume; le migrazioni del database si appl
 Per restare su una versione precisa imposta nel `.env`, per esempio,
 `IMAGE=ghcr.io/matteo-campana/atac-monitor:1.1.2`. Le versioni sono nella pagina
 [Packages](https://github.com/matteo-campana/atac-monitor/pkgs/container/atac-monitor).
+
+```mermaid
+flowchart LR
+    A["git push su main"] --> B["GitHub Actions<br>costruisce l'immagine"]
+    B --> C["ghcr.io/…/atac-monitor:latest"]
+    T["tag vX.Y.Z"] --> B2["immagine :X.Y.Z e :X.Y"]
+    C --> D["docker compose pull<br>&& up -d"]
+    B2 -. "IMAGE=…:X.Y.Z" .-> D
+    D --> E["migrazioni automatiche<br>all'avvio"]
+```
 
 ## Backup e ripristino
 

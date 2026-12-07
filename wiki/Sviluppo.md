@@ -112,6 +112,22 @@ dotnet ef migrations add NomeDescrittivo -o Data/Migrations
 
 Si applicano da sole all'avvio. Vedi [[Database]].
 
+## Dal fork al rilascio
+
+```mermaid
+flowchart LR
+    I["💡 Issue<br>(per modifiche importanti)"] --> F["Fork e branch<br>fix/… o feat/…"]
+    F --> C["Commit firmati<br>git commit -s"]
+    C --> PR["Pull request"]
+    PR --> CI{"CI verde?<br>build, test, format,<br>JS, SPDX"}
+    CI -- no --> C
+    CI -- sì --> R["Revisione<br>(almeno una)"]
+    R --> M["Squash merge<br>su main"]
+    M --> IMG["Immagine :latest<br>su GHCR"]
+    M --> W["Wiki aggiornata<br>(se cambia wiki/)"]
+    M -. "tag vX.Y.Z" .-> REL["Immagine :X.Y.Z"]
+```
+
 ## Integrazione continua
 
 | Workflow | Quando | Cosa fa |
