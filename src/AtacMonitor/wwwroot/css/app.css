@@ -18,6 +18,8 @@
   --shadow: 0 6px 24px rgba(0, 0, 0, .14);
   --radius: 14px;
   --sheet-peek: 46vh;
+  /* Bordo inferiore della barra superiore: il pannello non deve mai salire oltre. */
+  --topbar-bottom: calc(max(10px, env(safe-area-inset-top)) + 44px);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -107,11 +109,15 @@ body.sheet-min .map-controls { bottom: 92px; }
   border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .18);
   height: var(--sheet-peek); display: flex; flex-direction: column; transition: height .25s;
   padding-bottom: env(safe-area-inset-bottom);
+  /* Sul telefono 100vh include lo spazio dietro la barra del browser: senza questo limite
+     il pannello espanso finisce sotto la barra superiore e la maniglia non si può più toccare. */
+  max-height: calc(100vh - var(--topbar-bottom) - 8px);
+  max-height: calc(100dvh - var(--topbar-bottom) - 8px);
 }
 body.sheet-min .sheet { height: 80px; }
-body.sheet-max .sheet { height: 88vh; }
+body.sheet-max .sheet { height: 88vh; height: 88dvh; }
 @media (min-width: 900px) {
-  .sheet { left: 12px; right: auto; width: 420px; bottom: 12px; top: 68px; height: auto; border-radius: 18px; }
+  .sheet { left: 12px; right: auto; width: 420px; bottom: 12px; top: 68px; height: auto; max-height: none; border-radius: 18px; }
   body.sheet-min .sheet, body.sheet-max .sheet { height: auto; }
   .map-controls, body.sheet-min .map-controls { bottom: 24px; }
   .topbar { right: auto; width: 420px; }
