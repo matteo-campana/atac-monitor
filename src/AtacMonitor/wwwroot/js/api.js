@@ -37,14 +37,37 @@ export async function api(path, { method = 'GET', body, redirectOn401 = true, si
   return data;
 }
 
+let aboutRequest;
+
+/** Informazioni pubbliche sull'istanza (/api/about), lette una sola volta. */
+function aboutInfo() {
+  aboutRequest ??= api('/api/about', { redirectOn401: false }).catch(() => null);
+  return aboutRequest;
+}
+
 /** Licenza e link al codice sorgente (AGPL, art. 13), come HTML pronto da mostrare. */
 export async function aboutHtml() {
-  const about = await api('/api/about', { redirectOn401: false }).catch(() => null);
+  const about = await aboutInfo();
   const source = about?.sourceCodeUrl
     ? ` · <a href="${esc(about.sourceCodeUrl)}" target="_blank" rel="noopener">Codice sorgente</a>`
     : '';
   const version = about?.version ? ` ${esc(about.version)}` : '';
-  return `Bus Roma${version} · software libero con licenza <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0</a>${source}`;
+  const stats = about?.analytics ? '<br>Questa istanza raccoglie statistiche d\'uso anonime con Umami.' : '';
+  return `Bus Roma${version} · software libero con licenza <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0</a>${source}${stats}`;
+}
+
+/** Carica lo script di Umami se l'istanza ha attivato le statistiche d'uso. */
+export async function loadAnalytics() {
+  const analytics = (await aboutInfo())?.analytics;
+  if (!analytics || document.querySelector('script[data-website-id]')) return;
+  const script = document.createElement('script');
+  script.defer = true;
+  script.src = analytics.scriptUrl;
+  script.dataset.websiteId = analytics.websiteId;
+  // Il link d'invito contiene il codice in ?invito=…: niente query string né hash nelle statistiche.
+  script.dataset.excludeSearch = 'true';
+  script.dataset.excludeHash = 'true';
+  document.head.append(script);
 }
 
 /** Escape per inserire testo in HTML. */

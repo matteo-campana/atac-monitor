@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Gli autori di Bus Roma
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { aboutHtml, api } from './api.js';
+import { aboutHtml, api, loadAnalytics } from './api.js';
 
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
@@ -18,6 +18,7 @@ function showTab(register) {
 }
 
 aboutHtml().then((html) => { document.getElementById('about').innerHTML = html; });
+loadAnalytics();
 
 tabLogin.addEventListener('click', () => showTab(false));
 tabRegister.addEventListener('click', () => showTab(true));

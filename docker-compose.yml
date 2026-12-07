@@ -22,6 +22,9 @@ services:
       Atac__HistoryRetentionDays: ${HISTORY_DAYS:-42}
       # Link al codice sorgente mostrato nell'app (richiesto dalla licenza AGPL per i servizi in rete).
       Atac__SourceCodeUrl: ${SOURCE_CODE_URL:-https://github.com/matteo-campana/atac-monitor}
+      # Statistiche d'uso con Umami (facoltative): vuote = disattivate. Vedi "Statistiche d'uso" nel README.
+      Atac__UmamiScriptUrl: ${UMAMI_SCRIPT_URL:-}
+      Atac__UmamiWebsiteId: ${UMAMI_WEBSITE_ID:-}
       # Ora (0-23) del controllo notturno di nuovi orari ATAC.
       Atac__GtfsUpdateHour: 4
     volumes:

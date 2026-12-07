@@ -124,7 +124,8 @@ conoscerli prima.
    browser. Non aggiungere codice che invii al server le coordinate GPS dell'utente.
 2. **Nessun servizio esterno durante l'uso.** Mappa e ricerca indirizzi sono locali. Le sole richieste
    esterne sono i dati di Roma Mobilità, letti dal server. Niente CDN, analytics, font remoti o
-   geocoder online.
+   geocoder online. Unica eccezione: le statistiche con un'istanza Umami scelta da chi ospita l'app,
+   spente di default e attive solo se configurate.
 3. **Stime calcolate da noi.** Le previsioni ATAC non si usano come fonte delle stime. I miglioramenti
    all'algoritmo vanno spiegati e, se possibile, misurati.
 4. **Leggero e facile da ospitare.** Un solo container, SQLite e niente servizi aggiuntivi (Redis, code,

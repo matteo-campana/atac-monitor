@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Gli autori di Bus Roma
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { aboutHtml, api, esc } from './api.js';
+import { aboutHtml, api, esc, loadAnalytics } from './api.js';
 import { MapView } from './map.js';
 import { distance, fmtDistance, fmtMinutes, leaveAdvice, nearest, walkSeconds } from './geo.js';
 import { openAdmin } from './admin.js';
@@ -68,6 +68,7 @@ async function init() {
   }
   bindUi();
   aboutHtml().then((html) => { state.about = html; });
+  loadAnalytics();
   startGeolocation();
   await loadProfiles();
   setInterval(tick, 1000);

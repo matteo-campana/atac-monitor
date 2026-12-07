@@ -132,6 +132,11 @@ if (resetAdmin)
 await InitializeDatabaseAsync(app.Services);
 
 app.UseForwardedHeaders();
+// Con Umami attivo lo script e l'invio dei dati vanno autorizzati verso la sua origine.
+var umamiSource = options.Umami is { } umamiConfig ? " " + umamiConfig.Origin : "";
+var contentSecurityPolicy =
+    "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; style-src 'self'; " +
+    $"script-src 'self'{umamiSource}; connect-src 'self'{umamiSource}; frame-ancestors 'none'";
 app.Use(async (ctx, next) =>
 {
     var headers = ctx.Response.Headers;
@@ -141,8 +146,7 @@ app.Use(async (ctx, next) =>
     // con questa politica il browser manda solo l'origine del sito, mai il percorso.
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     headers["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=()";
-    headers.ContentSecurityPolicy =
-        "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'";
+    headers.ContentSecurityPolicy = contentSecurityPolicy;
     await next();
 });
 
@@ -179,6 +183,8 @@ app.MapGet("/api/about", (IOptions<AppOptions> o) => Results.Ok(new
     Version = typeof(Program).Assembly.GetName().Version?.ToString(3),
     License = "AGPL-3.0-or-later",
     SourceCodeUrl = Uri.TryCreate(o.Value.SourceCodeUrl, UriKind.Absolute, out var u) && u.Scheme is "https" or "http" ? u.ToString() : null,
+    // Statistiche d'uso: null se spente. Le pagine caricano lo script solo in quel caso.
+    Analytics = o.Value.Umami is { } analytics ? new { analytics.ScriptUrl, analytics.WebsiteId } : null,
 }));
 app.MapGet("/healthz", (GtfsStore store) => Results.Ok(new { status = "ok", gtfsReady = store.IsReady, gtfs = store.Status }));
 app.MapGet("/api/map", (MapTiles map) => map.Info()).RequireAuthorization();
@@ -224,6 +230,11 @@ static async Task InitializeDatabaseAsync(IServiceProvider services)
     var options = sp.GetRequiredService<IOptions<AppOptions>>().Value;
     if (string.IsNullOrWhiteSpace(options.SourceCodeUrl))
         logger.LogWarning("Atac__SourceCodeUrl non impostato: la licenza AGPL chiede di indicare dove trovare il codice sorgente.");
+    if (options.Umami is null && (!string.IsNullOrWhiteSpace(options.UmamiScriptUrl) || !string.IsNullOrWhiteSpace(options.UmamiWebsiteId)))
+        logger.LogWarning("Statistiche Umami spente: servono sia Atac__UmamiScriptUrl (indirizzo http/https dello script) " +
+                          "sia Atac__UmamiWebsiteId (id del sito, nel formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).");
+    else if (options.Umami is { } umamiOptions)
+        logger.LogInformation("Statistiche d'uso attive con Umami ({Origin})", umamiOptions.Origin);
     if (string.IsNullOrWhiteSpace(options.AdminEmail) || string.IsNullOrWhiteSpace(options.AdminPassword))
     {
         if (!await db.Users.AnyAsync(u => u.IsAdmin))

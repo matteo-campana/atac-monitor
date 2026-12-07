@@ -128,6 +128,10 @@ Se vuoi un livello di protezione in più prima della pagina di login, puoi mette
 
 Dal pannello di amministrazione puoi anche reimpostare la password di un utente o eliminarlo.
 
+Per sapere come usano l'app i tuoi amici puoi collegare la tua istanza di Umami: bastano
+`UMAMI_SCRIPT_URL` e `UMAMI_WEBSITE_ID` nel `.env`
+(vedi [Statistiche d'uso con Umami](../README.md#statistiche-duso-con-umami)).
+
 ## Aggiornamenti
 
 A ogni modifica del ramo `main` viene pubblicata una nuova immagine.

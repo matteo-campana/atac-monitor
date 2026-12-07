@@ -147,6 +147,12 @@ stime orfane.
 
 ## 4. Statistiche d'uso con Umami
 
+> **Stato: base fatta.** L'app carica lo script della tua istanza di Umami se imposti `UMAMI_SCRIPT_URL` e
+> `UMAMI_WEBSITE_ID`. Aggiorna da sola la CSP, esclude query string e hash (quindi i codici d'invito) e
+> avvisa gli utenti nella sezione "Informazioni". Il collegamento è **diretto** browser → Umami e non usa
+> il proxy descritto sotto: hai già un'istanza raggiungibile, quindi il proxy non serve. Restano da fare
+> gli **eventi personalizzati** (tabella più sotto), senza i quali Umami vede solo le aperture dell'app.
+
 ### Cosa cambia per te
 Se configuri un'istanza di [Umami](https://umami.is), l'app le invia le visite e alcuni eventi d'uso.
 Nella dashboard di Umami vedi quante persone usano l'app, quando la usano (ore e giorni), da quale

@@ -60,6 +60,7 @@ dai tempi di percorrenza che misura giorno dopo giorno.
   servizi esterni.
 - 👥 **Per te e i tuoi amici**: login con email e password, account creati tramite codici d'invito.
 - 🔒 **Privacy**: la posizione GPS non lascia il telefono. Indirizzi e mappa restano sul tuo server.
+- 📊 **Statistiche d'uso facoltative** con la tua istanza di Umami, spente di default.
 
 ## Screenshot
 
@@ -110,10 +111,33 @@ variabili d'ambiente del container:
 | `BACKGROUND_INTERVAL` | `Atac__BackgroundIntervalSeconds` | `60` | Lettura del feed ad app chiusa, solo se qualcuno segue delle linee. Serve a costruire lo storico dei tempi. `0` la disattiva. |
 | `HISTORY_DAYS` | `Atac__HistoryRetentionDays` | `42` | Giorni di tempi misurati da conservare. |
 | `SOURCE_CODE_URL` | `Atac__SourceCodeUrl` | questo repository | Link al codice sorgente mostrato nell'app ([vedi Licenza](#licenza)). |
+| `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID` | `Atac__UmamiScriptUrl`, `Atac__UmamiWebsiteId` | — (spente) | Statistiche d'uso con la tua istanza di Umami ([vedi sotto](#statistiche-duso-con-umami)). |
 | `IMAGE` | — | `ghcr.io/matteo-campana/atac-monitor:latest` | Immagine da usare; per esempio `:1.0.0` per restare su una versione precisa. |
 | `MAP_BBOX` (solo build dal sorgente) | — | `12.23,41.65,12.86,42.10` | Area della mappa scaricata durante la build (lon min, lat min, lon max, lat max). |
 | — | `Atac__GtfsUpdateHour` | `4` | Ora del controllo notturno di nuovi orari ATAC. |
 | — | `Atac__MinFetchIntervalSeconds` | `10` | Intervallo minimo tra due letture del feed, anche manuali. |
+
+### Statistiche d'uso con Umami
+
+Facoltative e spente di default. Se hai un'istanza di [Umami](https://umami.is):
+
+1. In Umami crea **un solo sito** (*Settings → Websites → Add website*) con il dominio di Bus Roma.
+   Pagina di login e app stanno sullo stesso dominio e usano lo stesso sito.
+2. Copia il *Website ID* e l'indirizzo dello script dal codice di tracciamento del sito.
+3. Nel `.env`:
+   ```bash
+   UMAMI_SCRIPT_URL=https://umami.tuodominio.it/script.js
+   UMAMI_WEBSITE_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+   ```
+4. `docker compose up -d`. Nel log compare `Statistiche d'uso attive con Umami`.
+
+L'app carica lo script in entrambe le pagine e autorizza da sola l'indirizzo di Umami nella
+Content-Security-Policy. Query string e hash degli indirizzi non vengono inviati: il codice nei link
+d'invito non finisce nelle statistiche. Nella sezione "Informazioni" gli utenti vedono che l'istanza
+raccoglie statistiche d'uso anonime.
+
+`UMAMI_SCRIPT_URL` dev'essere raggiungibile **dal browser** di chi usa l'app, non solo dal server. Se
+l'app è in HTTPS, anche Umami deve esserlo, altrimenti il browser blocca lo script.
 
 ### Dati e backup
 

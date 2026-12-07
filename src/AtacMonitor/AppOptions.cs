@@ -37,7 +37,29 @@ public sealed class AppOptions
     public string? AdminEmail { get; set; }
     public string? AdminPassword { get; set; }
 
+    /// <summary>Statistiche d'uso con Umami (facoltative): indirizzo dello script di tracciamento.</summary>
+    public string? UmamiScriptUrl { get; set; }
+
+    /// <summary>Id del sito creato nella dashboard di Umami.</summary>
+    public string? UmamiWebsiteId { get; set; }
+
+    /// <summary>Configurazione di Umami se entrambi i valori sono validi, altrimenti null (statistiche spente).</summary>
+    public UmamiSettings? Umami => UmamiSettings.From(UmamiScriptUrl, UmamiWebsiteId);
+
     public string DatabasePath => Path.Combine(DataDir, "app.db");
     public string GtfsDir => Path.Combine(DataDir, "gtfs");
     public string KeysDir => Path.Combine(DataDir, "keys");
+}
+
+/// <summary>Script di Umami da caricare nelle pagine e origine da autorizzare nella Content-Security-Policy.</summary>
+public sealed record UmamiSettings(string ScriptUrl, string WebsiteId, string Origin)
+{
+    public static UmamiSettings? From(string? scriptUrl, string? websiteId)
+    {
+        if (string.IsNullOrWhiteSpace(scriptUrl) || string.IsNullOrWhiteSpace(websiteId)) return null;
+        if (!Uri.TryCreate(scriptUrl.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http")) return null;
+        if (!Guid.TryParse(websiteId.Trim(), out var id)) return null;
+        // L'origine (schema, host e porta) è anche quella a cui lo script invia i dati.
+        return new UmamiSettings(uri.AbsoluteUri, id.ToString(), uri.GetLeftPart(UriPartial.Authority));
+    }
 }
