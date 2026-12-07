@@ -2,7 +2,7 @@
 
 Contesto: Bus Roma lo usano il proprietario e pochi amici. Il problema più sentito è **scoprire scioperi e
 deviazioni solo alla fermata**. Priorità scelte: avvisi di servizio ATAC, gestione degli admin dal pannello,
-misura dell'accuratezza delle stime.
+misura dell'accuratezza delle stime, statistiche d'uso con Umami.
 
 Ordine proposto (dal più piccolo e sicuro al più grande):
 
@@ -11,6 +11,7 @@ Ordine proposto (dal più piccolo e sicuro al più grande):
 | 1 | Gestione admin dal pannello | S (½ giornata) | Piccola, autonoma, e corregge due difetti già presenti |
 | 2 | Avvisi di servizio ATAC | M (1–2 giorni) | Risolve il problema principale |
 | 3 | Misura dell'accuratezza delle stime | M–L (2–3 giorni) | Serve qualche settimana di dati per dire qualcosa: meglio iniziare presto a raccoglierli |
+| 4 | Statistiche d'uso con Umami | S–M (1 giorno) | Indipendente dagli altri punti: si può anche anticipare, così si hanno dati d'uso prima e dopo gli avvisi |
 
 Ogni punto è un branch e un commit (o una PR) a sé, con test.
 
@@ -144,6 +145,82 @@ stime orfane.
 
 ---
 
+## 4. Statistiche d'uso con Umami
+
+### Cosa cambia per te
+Se configuri un'istanza di [Umami](https://umami.is), l'app le invia le visite e alcuni eventi d'uso.
+Nella dashboard di Umami vedi quante persone usano l'app, quando la usano (ore e giorni), da quale
+dispositivo, e quali funzioni usano davvero: profili, ricerca indirizzi, avvisi, aggiornamento manuale e
+così via. Così capisci cosa migliorare e cosa invece nessuno usa.
+
+### Principio: disattivato di default, self-hosted, niente dati personali
+Il progetto promette "nessun servizio esterno durante l'uso" (README e `CONTRIBUTING.md`). Per non
+tradire questa promessa:
+- **Disattivato di default.** Si attiva solo impostando le variabili sotto. Chi usa l'immagine pubblica
+  senza configurarle non invia niente a nessuno.
+- **Umami self-hosted sull'homelab**, accanto a Bus Roma. Umami non usa cookie e non salva l'IP: lo usa
+  solo per calcolare un identificativo anonimo della visita, che cambia ogni mese.
+- **Nessun dato sensibile negli eventi.** Mai la posizione GPS, gli indirizzi cercati, le email, i codici
+  d'invito né gli id delle fermate: un elenco di fermate frequenti rivelerebbe dove abita qualcuno. Gli
+  eventi contengono al massimo il numero della linea ("linea 8") e valori generici ("intervallo: 30 s").
+- **Informare gli amici.** Una riga nella pagina "Informazioni" dell'app ("Questa istanza raccoglie
+  statistiche d'uso anonime con Umami") compare solo se le statistiche sono attive.
+
+### Configurazione
+| Variabile `.env` | Variabile app | Esempio | Note |
+|---|---|---|---|
+| `UMAMI_URL` | `Atac__UmamiUrl` | `http://umami:3000` | Indirizzo di Umami **visto dal server** di Bus Roma (rete Docker interna) |
+| `UMAMI_WEBSITE_ID` | `Atac__UmamiWebsiteId` | `a1b2c3d4-…` | Lo crei nella dashboard di Umami: *Settings → Websites → Add* |
+
+In `docs/deploy.md` aggiungo un esempio di `docker-compose` con Umami e il suo Postgres, più i passi per
+creare il sito nella dashboard.
+
+### Come lo collego: proxy dal server di Bus Roma
+Il browser non contatta mai Umami direttamente. Bus Roma inoltra le richieste:
+- `GET /stats/script.js` → `UMAMI_URL/script.js` (con cache di un giorno);
+- `POST /stats/api/send` → `UMAMI_URL/api/send`, passando `User-Agent` e l'IP del client in
+  `X-Forwarded-For`, che Umami usa per distinguere le visite e il paese.
+
+I vantaggi:
+- la **Content-Security-Policy resta `'self'`**: oggi blocca qualunque script o connessione esterna, e
+  non serve allentarla;
+- Umami non deve essere esposto su Internet né passare da Cloudflare: basta la rete interna di Docker;
+- i blocchi pubblicitari non bloccano lo script, perché è servito dallo stesso dominio dell'app. Per pochi
+  amici è meglio avere numeri completi.
+
+Con `UMAMI_URL` vuota gli endpoint `/stats/*` rispondono 404.
+
+### Frontend
+- `/api/about` restituisce anche `analytics: { websiteId }`, oppure `null` se le statistiche sono spente.
+  `app.js` e `login.js` caricano lo script solo in quel caso, con:
+  - `data-host-url="/stats"`, così le chiamate passano dal proxy;
+  - `data-exclude-search="true"`, **indispensabile**: il link d'invito contiene il codice in
+    `?invito=…`, che altrimenti finirebbe nelle statistiche;
+  - `data-do-not-track="true"`, che rispetta il "Do Not Track" del browser.
+- L'app è una pagina unica (`index.html`): Umami vede quindi una sola pagina. Per capire l'uso servono
+  **eventi personalizzati**, inviati con un piccolo modulo `js/stats.js` che non fa nulla se Umami non è
+  caricato:
+
+| Evento | Dati inviati | Domanda a cui risponde |
+|---|---|---|
+| `login`, `registrazione` | — | Quante persone entrano, quanti inviti vengono usati |
+| `apertura-app` | modalità: GPS / fermata scelta / indirizzo | Come si sceglie il punto di partenza |
+| `cambio-profilo` | — | I profili multipli servono? |
+| `aggiungi-linea`, `rimuovi-linea` | numero della linea | Quali linee interessano |
+| `scelta-fermata` | da mappa / più vicina | Si tocca la mappa o ci si affida al GPS? |
+| `ricerca-indirizzo` | trovato: sì/no (mai il testo) | La ricerca funziona? |
+| `aggiornamento-manuale`, `cambio-intervallo` | intervallo scelto | Qual è l'intervallo preferito |
+| `apri-avviso` | causa dell'avviso (sciopero, lavori…) | Gli avvisi vengono letti? (dopo il punto 2) |
+| `esci-tra` | stato: in tempo / corri / perso | Quanto spesso si arriva in ritardo |
+
+### Test
+- Proxy: inoltro di `script.js` e `/api/send`, header `X-Forwarded-For`, 404 con Umami spento.
+- `/api/about` senza `analytics` quando le variabili mancano.
+- Un test che verifica che nessun evento contenga coordinate, testo libero o id di fermata, controllando
+  la lista degli eventi ammessi in `stats.js`.
+
+---
+
 ## Domande aperte
 
 1. **Avvisi**: ti bastano quelli sulle linee che segui, o vuoi anche quelli generali (ad esempio "sciopero
@@ -153,3 +230,9 @@ stime orfane.
    semplice, tipo "le stime su questa linea sono di solito precise entro ±2 min"?
 3. **Recupero password in autonomia**: l'ho lasciato fuori. L'app non invia email e con pochi amici
    basta il 🔑 dell'admin. Ti va bene così?
+4. **Umami, statistiche anonime o per utente?** Di default sono anonime: vedi "3 persone oggi", non chi.
+   Umami permette anche di associare le visite a un utente (`umami.identify`). Si potrebbe usare un
+   identificativo opaco, mai l'email, ma con pochi amici resta facile capire chi è chi. Io lascerei
+   l'anonimato.
+5. **Umami ce l'hai già?** Se gira già sull'homelab basta collegarlo; altrimenti aggiungo alla guida come
+   installarlo.
