@@ -154,7 +154,7 @@ Utenti, profili e storico dei tempi restano nel volume dei dati. Le migrazioni d
 da sole all'avvio.
 
 Per restare su una versione precisa, imposta nel `.env` per esempio
-`IMAGE=ghcr.io/matteo-campana/atac-monitor:1.1.0`. Le versioni disponibili sono nella pagina
+`IMAGE=ghcr.io/matteo-campana/atac-monitor:1.1.1`. Le versioni disponibili sono nella pagina
 [Packages](https://github.com/matteo-campana/atac-monitor/pkgs/container/atac-monitor) del repository.
 
 ## Backup e ripristino
