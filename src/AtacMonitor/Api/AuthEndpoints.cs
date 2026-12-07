@@ -4,6 +4,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using AtacMonitor.Data;
+using AtacMonitor.Mail;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -17,6 +18,10 @@ public sealed record RegisterRequest(string? Email, string Password, string Invi
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 public sealed record MeResponse(string Email, bool IsAdmin);
+
+public sealed record ForgotPasswordRequest(string? Email);
+
+public sealed record ResetPasswordRequest(string? UserId, string? Token, string Password);
 
 /// <summary>Aggiunge al cookie di login l'informazione "è amministratore".</summary>
 public sealed class AppClaimsFactory(UserManager<AppUser> users, IOptions<IdentityOptions> options)
@@ -87,6 +92,45 @@ public static class AuthEndpoints
             return Results.Ok(new MeResponse(user.Email!, user.IsAdmin));
         });
 
+        // "Password dimenticata": risponde sempre allo stesso modo, così non rivela quali email hanno un account.
+        // L'email parte in background: anche il tempo di risposta non dice se l'account esiste.
+        group.MapPost("/forgot-password", async (ForgotPasswordRequest req, UserManager<AppUser> users, MailgunClient mail,
+            PasswordResetThrottle throttle, IOptions<AppOptions> options, ILoggerFactory logs) =>
+        {
+            if (PasswordResetBaseUrl(options.Value, mail) is not { } baseUrl)
+                return ProfileEndpoints.Problem("Recupero della password non disponibile: chiedi a un amministratore di reimpostarla.", 404);
+            var email = req.Email?.Trim();
+            var user = string.IsNullOrEmpty(email) || email.Length > 256 ? null : await users.FindByEmailAsync(email);
+            if (user?.Email is not null && throttle.TryAcquire(user.Id, DateTimeOffset.UtcNow))
+            {
+                var message = await BuildResetEmailAsync(user, users, baseUrl);
+                var logger = logs.CreateLogger("PasswordReset");
+                _ = Task.Run(async () =>
+                {
+                    try { await mail.SendAsync(message, CancellationToken.None); }
+                    catch (MailException ex) { logger.LogWarning("Email di reset della password non inviata: {Error}", ex.Message); }
+                });
+            }
+            return Results.Ok(new { Sent = true });
+        });
+
+        group.MapPost("/reset-password", async (ResetPasswordRequest req, UserManager<AppUser> users, SignInManager<AppUser> signIn) =>
+        {
+            const string InvalidLink = "Il link non è valido o è scaduto: chiedine uno nuovo da \"Password dimenticata?\".";
+            var token = PasswordResetEmail.DecodeToken(req.Token);
+            var user = token is null || string.IsNullOrWhiteSpace(req.UserId) ? null : await users.FindByIdAsync(req.UserId);
+            if (user is null) return ProfileEndpoints.Problem(InvalidLink);
+            // Cambia anche il security stamp: il token non vale più e le altre sessioni si chiudono entro un minuto.
+            var result = await users.ResetPasswordAsync(user, token!, req.Password);
+            if (!result.Succeeded)
+                return ProfileEndpoints.Problem(result.Errors.Any(e => e.Code == "InvalidToken") ? InvalidLink : Describe(result));
+            // Chi ha appena dimostrato di leggere la propria email non resta bloccato dai tentativi falliti.
+            await users.SetLockoutEndDateAsync(user, null);
+            await users.ResetAccessFailedCountAsync(user);
+            await signIn.SignInAsync(user, isPersistent: true);
+            return Results.Ok(new MeResponse(user.Email!, user.IsAdmin));
+        });
+
         group.MapPost("/logout", async (SignInManager<AppUser> signIn) =>
         {
             await signIn.SignOutAsync();
@@ -110,6 +154,22 @@ public static class AuthEndpoints
         }).RequireAuthorization();
     }
 
+    /// <summary>
+    /// Indirizzo per i link di reset, oppure null se la funzione è spenta. Serve PUBLIC_URL: l'indirizzo della
+    /// richiesta non basta, perché chiunque può falsificare Host o X-Forwarded-Host e farsi mandare nell'email
+    /// di un altro un link al proprio sito (e così rubargli il token).
+    /// </summary>
+    public static string? PasswordResetBaseUrl(AppOptions options, MailgunClient mail) =>
+        mail.Settings is null ? null : options.PublicBaseUrl;
+
+    /// <summary>Email con un nuovo token di reset per l'utente.</summary>
+    public static async Task<EmailMessage> BuildResetEmailAsync(AppUser user, UserManager<AppUser> users, string baseUrl)
+    {
+        var token = await users.GeneratePasswordResetTokenAsync(user);
+        var link = PasswordResetEmail.Link(baseUrl, user.Id, token);
+        return PasswordResetEmail.Build(user.Email!, baseUrl, link, DateTime.UtcNow.Add(PasswordResetEmail.Lifespan));
+    }
+
     public static string NewInviteCode()
     {
         const string alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // senza caratteri ambigui (0/O, 1/I/L)
@@ -130,6 +190,7 @@ public static class AuthEndpoints
         "InvalidEmail" or "InvalidUserName" => "Email non valida.",
         "PasswordTooShort" => "La password deve avere almeno 8 caratteri.",
         "PasswordMismatch" => "La password attuale non è corretta.",
+        "InvalidToken" => "Il link non è valido o è scaduto.",
         "PasswordRequiresUniqueChars" => "La password deve contenere caratteri diversi tra loro.",
         _ => e.Description,
     }).Distinct());

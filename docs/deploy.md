@@ -128,6 +128,10 @@ Se vuoi un livello di protezione in più prima della pagina di login, puoi mette
    Con Mailgun configurato l'invito parte anche per email, a una persona o a una mailing list
    (vedi [Inviti per email con Mailgun](../README.md#inviti-per-email-con-mailgun)).
 
+Con Mailgun e `PUBLIC_URL` configurati, chi dimentica la password la reimposta da solo con
+**"Password dimenticata?"** nella pagina di accesso
+(vedi [Password dimenticata](../README.md#password-dimenticata)).
+
 Per ogni link la pagina di amministrazione mostra chi si è registrato e quando. Da lì puoi anche rendere
 amministratore un amico (⭐), reimpostare la password di un utente o eliminarlo. La scheda Sistema mostra lo stato degli avvisi ATAC e, dopo qualche giorno
 d'uso, quanto sono precise le stime.

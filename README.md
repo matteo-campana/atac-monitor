@@ -63,7 +63,7 @@ dai tempi di percorrenza che misura giorno dopo giorno.
 - 👥 **Per te e i tuoi amici**: login con email e password, account creati con un invito personale o
   con un link valido per più persone. Gli inviti possono partire per email, anche a una mailing list,
   con Mailgun (facoltativo). Dalla pagina di amministrazione vedi chi si è registrato con ogni link e
-  scegli chi è amministratore.
+  scegli chi è amministratore. Con Mailgun c'è anche "Password dimenticata?" nella pagina di accesso.
 - 🎯 **Accuratezza misurata**: il pannello di amministrazione confronta le stime mostrate con il
   passaggio reale dei bus (errore tipico, tendenza, quante volte l'arrivo cade nell'intervallo).
 - 🔒 **Privacy**: la posizione GPS non lascia il telefono. Indirizzi e mappa restano sul tuo server.
@@ -121,7 +121,7 @@ variabili d'ambiente del container:
 | `SOURCE_CODE_URL` | `Atac__SourceCodeUrl` | questo repository | Link al codice sorgente mostrato nell'app ([vedi Licenza](#licenza)). |
 | — | `Atac__ServiceAlertsUrl` | feed di Roma Mobilità | Feed GTFS-Realtime degli avvisi di servizio. Vuoto li disattiva. |
 | `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID` | `Atac__UmamiScriptUrl`, `Atac__UmamiWebsiteId` | — (spente) | Statistiche d'uso con la tua istanza di Umami ([vedi sotto](#statistiche-duso-con-umami)). |
-| `PUBLIC_URL` | `Atac__PublicUrl` | — | Indirizzo pubblico dell'app (es. `https://bus.tuodominio.it`), usato nei link delle email d'invito. Vuoto = quello con cui l'amministratore apre il pannello. |
+| `PUBLIC_URL` | `Atac__PublicUrl` | — | Indirizzo pubblico dell'app (es. `https://bus.tuodominio.it`), usato nei link delle email. Senza, i link d'invito usano l'indirizzo con cui l'amministratore apre il pannello e "Password dimenticata?" resta spento. |
 | `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` | `Atac__MailgunApiKey`, `Atac__MailgunDomain` | — (spento) | Inviti per email con Mailgun ([vedi sotto](#inviti-per-email-con-mailgun)). |
 | `MAILGUN_REGION` | `Atac__MailgunRegion` | `us` | Regione dell'account Mailgun: `eu` o `us`. |
 | `MAIL_FROM` | `Atac__MailFrom` | `Bus Roma <noreply@MAILGUN_DOMAIN>` | Mittente delle email. |
@@ -151,6 +151,7 @@ capire quali funzioni si usano davvero:
 | Evento | Dati | Evento | Dati |
 |---|---|---|---|
 | `login`, `registrazione` | — | `aggiornamento-manuale` | — |
+| `password-dimenticata`, `password-reimpostata` | — | | |
 | `cambio-profilo`, `nuovo-profilo` | — | `cambio-intervallo` | `intervallo` (secondi) |
 | `aggiungi-linea`, `rimuovi-linea` | `linea` (es. `8`) | `apri-avvisi`, `nascondi-avvisi` | `numero` |
 | `scelta-fermata` | `modo`: mappa / elenco / auto | `tocca-arrivo` | `tipo`: live / orario |
@@ -169,7 +170,8 @@ l'app è in HTTPS, anche Umami deve esserlo, altrimenti il browser blocca lo scr
 ### Inviti per email con Mailgun
 
 Facoltativi e spenti di default: senza Mailgun gli inviti funzionano lo stesso, copi il link e lo mandi
-tu. Con [Mailgun](https://www.mailgun.com) l'app invia lei l'email con il link di registrazione.
+tu. Con [Mailgun](https://www.mailgun.com) l'app invia lei l'email con il link di registrazione, e chi
+ha dimenticato la password può sceglierne una nuova da solo ([vedi sotto](#password-dimenticata)).
 
 1. In Mailgun verifica un dominio di invio (*Sending → Domains*), per esempio `mg.tuodominio.it`.
 2. Crea una chiave API (*Account → API Keys*). Nota la **regione** dell'account: EU o US.
@@ -195,7 +197,27 @@ Poi, in **Amministrazione → Inviti**:
 Il messaggio è lo stesso per tutti. Se l'invio non riesce l'invito resta valido: lo vedi segnato
 "email non inviata" e puoi riprovare con ✉. Il tracciamento di aperture e clic di Mailgun è disattivato,
 così i link portano direttamente all'app. L'app contatta Mailgun solo quando un amministratore invia
-un invito o un'email di prova, mai durante l'uso normale.
+un invito o un'email di prova, o quando qualcuno chiede il link per una nuova password.
+
+#### Password dimenticata
+
+Con Mailgun **e** `PUBLIC_URL` configurati, nella pagina di accesso compare **"Password dimenticata?"**:
+
+1. si scrive l'email dell'account e arriva un link per scegliere una nuova password;
+2. il link vale **un'ora** e **una sola volta**; dopo il cambio si entra subito nell'app e le sessioni
+   aperte sugli altri dispositivi si chiudono entro un minuto;
+3. se l'account era bloccato per troppi tentativi falliti, viene sbloccato.
+
+Accorgimenti di sicurezza:
+
+- la risposta è sempre la stessa, che l'email abbia un account o no: la pagina non rivela chi è registrato;
+- al massimo un'email ogni 5 minuti per account, oltre al limite di 20 richieste al minuto per indirizzo IP;
+- il link usa sempre `PUBLIC_URL`, mai l'indirizzo della richiesta: altrimenti un malintenzionato potrebbe
+  falsificare l'intestazione `Host` e farsi mandare nell'email di un altro un link al proprio sito;
+- utente e token stanno dopo il `#` del link, quindi non finiscono nei log del proxy né nelle statistiche.
+
+Dalla pagina **Amministrazione → Utenti** puoi anche mandare tu il link a un utente (✉), in alternativa
+alla password temporanea (🔑).
 
 ### Dati e backup
 
@@ -286,6 +308,7 @@ Dalla pagina **Amministrazione → Utenti** (menu ☰ → Amministrazione):
 
 - ⭐ rende amministratore un utente, ☆ gli toglie i permessi. Il cambio vale entro un minuto, senza
   disconnettere la persona;
+- ✉ manda per email il link per scegliere una nuova password (con Mailgun configurato);
 - 🔑 genera una password temporanea; ✕ elimina l'account (non quello di un amministratore: prima
   togligli i permessi).
 
@@ -306,7 +329,8 @@ non va.
 
 ### Non riesco ad accedere
 
-Guarda prima i log: `docker logs atac-monitor 2>&1 | grep -A1 Startup`. Possono dire che:
+Se hai configurato Mailgun e `PUBLIC_URL`, usa **"Password dimenticata?"** nella pagina di accesso: funziona
+anche per l'amministratore e sblocca l'account bloccato per troppi tentativi. Altrimenti guarda i log: `docker logs atac-monitor 2>&1 | grep -A1 Startup`. Possono dire che:
 
 - la password è troppo corta (servono almeno 8 caratteri, con almeno 4 diversi);
 - l'admin esiste già con un'altra password: il `.env` vale solo al primo avvio.

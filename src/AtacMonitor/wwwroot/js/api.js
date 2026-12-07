@@ -40,7 +40,7 @@ export async function api(path, { method = 'GET', body, redirectOn401 = true, si
 let aboutRequest;
 
 /** Informazioni pubbliche sull'istanza (/api/about), lette una sola volta. */
-function aboutInfo() {
+export function aboutInfo() {
   aboutRequest ??= api('/api/about', { redirectOn401: false }).catch(() => null);
   return aboutRequest;
 }

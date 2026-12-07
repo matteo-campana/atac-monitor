@@ -66,6 +66,10 @@ builder.Services
     .AddDefaultTokenProviders()
     .AddClaimsPrincipalFactory<AppClaimsFactory>();
 
+// Token di reset della password (link nell'email): validi un'ora e una sola volta.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = PasswordResetEmail.Lifespan);
+builder.Services.AddSingleton<PasswordResetThrottle>();
+
 builder.Services.ConfigureApplicationCookie(o =>
 {
     o.Cookie.Name = "atac_auth";
@@ -190,12 +194,14 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // Informazioni sul software (pubbliche): licenza e link al codice sorgente.
-app.MapGet("/api/about", (IOptions<AppOptions> o) => Results.Ok(new
+app.MapGet("/api/about", (IOptions<AppOptions> o, MailgunClient mail) => Results.Ok(new
 {
     Name = "Bus Roma",
     Version = typeof(Program).Assembly.GetName().Version?.ToString(3),
     License = "AGPL-3.0-or-later",
     SourceCodeUrl = Uri.TryCreate(o.Value.SourceCodeUrl, UriKind.Absolute, out var u) && u.Scheme is "https" or "http" ? u.ToString() : null,
+    // "Password dimenticata?" si mostra solo se l'istanza sa inviare le email.
+    PasswordReset = AuthEndpoints.PasswordResetBaseUrl(o.Value, mail) is not null,
     // Statistiche d'uso: null se spente. Le pagine caricano lo script solo in quel caso.
     Analytics = o.Value.Umami is { } analytics ? new { analytics.ScriptUrl, analytics.WebsiteId } : null,
 }));
@@ -254,6 +260,8 @@ static async Task InitializeDatabaseAsync(IServiceProvider services)
     else if (!string.IsNullOrWhiteSpace(options.MailgunApiKey) || !string.IsNullOrWhiteSpace(options.MailgunDomain))
         logger.LogWarning("Invio email spento: servono Atac__MailgunApiKey e Atac__MailgunDomain (es. mg.tuodominio.it), " +
                           "Atac__MailgunRegion \"eu\" o \"us\" e, se impostato, un Atac__MailFrom valido (es. Bus Roma <inviti@tuodominio.it>).");
+    if (options.Mailgun is not null && options.PublicBaseUrl is null)
+        logger.LogWarning("\"Password dimenticata\" spento: per i link di reset serve Atac__PublicUrl (es. https://bus.tuodominio.it).");
     if (!string.IsNullOrWhiteSpace(options.PublicUrl) && options.PublicBaseUrl is null)
         logger.LogWarning("Atac__PublicUrl non valido ({PublicUrl}): serve un indirizzo come https://bus.tuodominio.it", options.PublicUrl);
     if (string.IsNullOrWhiteSpace(options.AdminEmail) || string.IsNullOrWhiteSpace(options.AdminPassword))
