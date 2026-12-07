@@ -107,6 +107,9 @@ docker compose pull && docker compose up -d
 📖 La guida completa è in **[docs/deploy.md](docs/deploy.md)**. Spiega Nginx Proxy Manager, Cloudflare
 Tunnel, backup, aggiornamenti e come compilare dal sorgente.
 
+📚 Tutta la documentazione (uso, amministrazione, stime, architettura, API) è nella
+**[wiki del progetto](https://github.com/matteo-campana/atac-monitor/wiki)**.
+
 ## Configurazione
 
 Le variabili si impostano nel `.env` (vedi [`.env.example`](.env.example)) oppure direttamente come

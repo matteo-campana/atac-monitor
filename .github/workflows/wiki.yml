@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Gli autori di Bus Roma
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Wiki
+
+# Pubblica la cartella wiki/ nella wiki di GitHub. La wiki si modifica solo da qui:
+# le modifiche fatte dal sito vengono sovrascritte al giro successivo.
+on:
+  push:
+    branches: [main]
+    paths: ["wiki/**", ".github/workflows/wiki.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Pubblicazione della wiki
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Copia le pagine nella wiki
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
+          if ! git clone --depth 1 "$url" wiki-repo; then
+            echo "::error::Wiki non ancora creata: apri https://github.com/${GITHUB_REPOSITORY}/wiki, salva una prima pagina qualsiasi e rilancia questo workflow."
+            exit 1
+          fi
+          rsync -a --delete --exclude .git wiki/ wiki-repo/
+          cd wiki-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "La wiki è già aggiornata."
+            exit 0
+          fi
+          git commit -m "Aggiorna la wiki da ${GITHUB_SHA::7}"
+          git push

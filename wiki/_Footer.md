@@ -1,0 +1,1 @@
+Bus Roma · software libero con licenza [AGPL-3.0-or-later](https://github.com/matteo-campana/atac-monitor/blob/main/LICENSE) · dati © [Roma Servizi per la Mobilità](https://romamobilita.it) e © [OpenStreetMap](https://www.openstreetmap.org/copyright) · [modifica questa wiki](https://github.com/matteo-campana/atac-monitor/tree/main/wiki)
