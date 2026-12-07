@@ -125,7 +125,7 @@ variabili d'ambiente del container:
 | `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` | `Atac__MailgunApiKey`, `Atac__MailgunDomain` | — (spento) | Inviti per email con Mailgun ([vedi sotto](#inviti-per-email-con-mailgun)). |
 | `MAILGUN_REGION` | `Atac__MailgunRegion` | `us` | Regione dell'account Mailgun: `eu` o `us`. |
 | `MAIL_FROM` | `Atac__MailFrom` | `Bus Roma <noreply@MAILGUN_DOMAIN>` | Mittente delle email. |
-| `IMAGE` | — | `ghcr.io/matteo-campana/atac-monitor:latest` | Immagine da usare; per esempio `:1.1.1` per restare su una versione precisa. |
+| `IMAGE` | — | `ghcr.io/matteo-campana/atac-monitor:latest` | Immagine da usare; per esempio `:1.1.2` per restare su una versione precisa. |
 | `MAP_BBOX` (solo build dal sorgente) | — | `12.23,41.65,12.86,42.10` | Area della mappa scaricata durante la build (lon min, lat min, lon max, lat max). |
 | — | `Atac__GtfsUpdateHour` | `4` | Ora del controllo notturno di nuovi orari ATAC. |
 | — | `Atac__MinFetchIntervalSeconds` | `10` | Intervallo minimo tra due letture del feed, anche manuali. |
