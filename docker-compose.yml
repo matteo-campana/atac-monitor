@@ -25,6 +25,13 @@ services:
       # Statistiche d'uso con Umami (facoltative): vuote = disattivate. Vedi "Statistiche d'uso" nel README.
       Atac__UmamiScriptUrl: ${UMAMI_SCRIPT_URL:-}
       Atac__UmamiWebsiteId: ${UMAMI_WEBSITE_ID:-}
+      # Indirizzo pubblico dell'app, usato nei link delle email d'invito.
+      Atac__PublicUrl: ${PUBLIC_URL:-}
+      # Inviti per email con Mailgun (facoltativi): vuoti = disattivati. Vedi "Inviti per email" nel README.
+      Atac__MailgunApiKey: ${MAILGUN_API_KEY:-}
+      Atac__MailgunDomain: ${MAILGUN_DOMAIN:-}
+      Atac__MailgunRegion: ${MAILGUN_REGION:-}
+      Atac__MailFrom: ${MAIL_FROM:-}
       # Ora (0-23) del controllo notturno di nuovi orari ATAC.
       Atac__GtfsUpdateHour: 4
     volumes:

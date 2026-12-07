@@ -123,11 +123,13 @@ Se vuoi un livello di protezione in più prima della pagina di login, puoi mette
 1. Apri `https://bus.tuodominio.it` e accedi con `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
 2. Dal menu ☰ cerca le tue linee e aggiungile al profilo. Puoi creare più profili, per esempio
    "Casa → Lavoro" e "Lavoro → Casa".
-3. Per gli amici: menu ☰ → **Amministrazione** → **Inviti** → **Crea**. Il link si copia negli appunti
-   e vale una sola volta.
+3. Per gli amici: menu ☰ → **Amministrazione** → **Inviti**. Scegli "Per una persona" (vale una volta)
+   o "Per più persone" (vale fino al numero di iscrizioni che decidi). Il link si copia negli appunti.
+   Con Mailgun configurato l'invito parte anche per email, a una persona o a una mailing list
+   (vedi [Inviti per email con Mailgun](../README.md#inviti-per-email-con-mailgun)).
 
-Dal pannello di amministrazione puoi anche rendere amministratore un amico (⭐), reimpostare la password
-di un utente o eliminarlo. Lo stesso pannello mostra lo stato degli avvisi ATAC e, dopo qualche giorno
+Per ogni link la pagina di amministrazione mostra chi si è registrato e quando. Da lì puoi anche rendere
+amministratore un amico (⭐), reimpostare la password di un utente o eliminarlo. La scheda Sistema mostra lo stato degli avvisi ATAC e, dopo qualche giorno
 d'uso, quanto sono precise le stime.
 
 Per sapere come usano l'app i tuoi amici puoi collegare la tua istanza di Umami: bastano

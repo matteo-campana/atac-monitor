@@ -29,6 +29,34 @@ const invite = new URLSearchParams(location.search).get('invito');
 if (invite) {
   registerForm.inviteCode.value = invite;
   showTab(true);
+  checkInvite();
+}
+registerForm.inviteCode.addEventListener('change', checkInvite);
+
+/** Controlla subito l'invito: se è personale, l'email è già decisa e non si può cambiare. */
+async function checkInvite() {
+  const errorEl = document.getElementById('register-error');
+  const hint = document.getElementById('invite-email-hint');
+  const code = registerForm.inviteCode.value.trim();
+  const email = registerForm.email;
+  if (email.readOnly) {
+    email.readOnly = false;
+    email.value = '';
+  }
+  hint.hidden = true;
+  errorEl.hidden = true;
+  if (!code) return;
+  try {
+    const info = await api(`/api/auth/invite/${encodeURIComponent(code)}`, { redirectOn401: false });
+    if (info.email) {
+      email.value = info.email;
+      email.readOnly = true;
+      hint.hidden = false;
+    }
+  } catch (err) {
+    errorEl.textContent = err.message;
+    errorEl.hidden = false;
+  }
 }
 
 // Già autenticato? Vai all'app.

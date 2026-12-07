@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b3122e">
+  <title>Amministrazione · Bus Roma</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/admin.js"></script>
+</head>
+<body class="admin">
+  <header class="admin-header">
+    <div class="admin-header-row">
+      <a class="btn small" href="/" aria-label="Torna all'app">← App</a>
+      <h1>Amministrazione</h1>
+    </div>
+    <nav class="tabs admin-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="inviti">Inviti</button>
+      <button type="button" role="tab" data-tab="utenti">Utenti</button>
+      <button type="button" role="tab" data-tab="sistema">Sistema</button>
+    </nav>
+  </header>
+
+  <main class="admin-page">
+    <p class="muted" id="admin-loading">Caricamento…</p>
+    <section id="tab-inviti" role="tabpanel" hidden></section>
+    <section id="tab-utenti" role="tabpanel" hidden></section>
+    <section id="tab-sistema" role="tabpanel" hidden></section>
+  </main>
+
+  <div class="toast" id="toast" hidden role="status"></div>
+</body>
+</html>

@@ -238,6 +238,46 @@ Con `UMAMI_URL` vuota gli endpoint `/stats/*` rispondono 404.
 
 ---
 
+## 5. Inviti per più persone e per email (Mailgun)
+
+> **Stato: fatto.** Link con numero massimo di iscrizioni e durata, inviti personali per email legati
+> all'indirizzo, invio a una mailing list di Mailgun, pagina di amministrazione a sé con lo storico delle
+> registrazioni.
+
+### Cosa cambia per te
+- Il pannello di amministrazione diventa una pagina (`/admin.html`) con tre schede: **Inviti**,
+  **Utenti**, **Sistema**.
+- **Per una persona**: vale una volta. Se scrivi l'email, l'invito parte con Mailgun e ci si può
+  registrare solo con quell'indirizzo (nella pagina di registrazione è già compilato e bloccato).
+- **Per più persone**: scegli il numero massimo di iscrizioni (fino a 500) e la durata (1–90 giorni).
+  Facoltativamente lo invii a una mailing list di Mailgun: Mailgun lo distribuisce agli iscritti.
+- Per ogni invito: iscritti / massimo, stato (attivo, completo, scaduto, disattivato), esito dell'email,
+  elenco di chi si è registrato e quando. Un invito mai usato si elimina; uno usato si disattiva, così
+  lo storico resta.
+- Messaggio uguale per tutti, in testo e HTML; tracciamento di Mailgun disattivato.
+
+### Backend
+- `Invite`: `MaxUses`, `UseCount`, `Email`, `MailingList`, `RevokedAt`, `EmailSentAt`, `EmailError`.
+  Nuova tabella `InviteRedemptions` (invito, utente, email, data); la migrazione vi sposta gli inviti già
+  usati.
+- Registrazione in una transazione con prenotazione atomica del posto (`UPDATE … WHERE UseCount <
+  MaxUses`): registrazioni contemporanee non superano il limite, e un errore (es. password debole) non
+  consuma il posto.
+- `GET /api/auth/invite/{code}`: validità dell'invito ed email da usare, per la pagina di registrazione.
+- `Mail/MailgunClient`: API HTTP di Mailgun (`/v3/{dominio}/messages`, `/v3/lists/pages`), regione EU o
+  US, errori tradotti in indicazioni pratiche. `POST /api/admin/invites/{code}/send` per reinviare,
+  `POST /api/admin/mail/test` per l'email di prova.
+- Configurazione: `PUBLIC_URL`, `MAILGUN_API_KEY`, `MAILGUN_DOMAIN`, `MAILGUN_REGION`, `MAIL_FROM`.
+
+### Test
+Regole sugli inviti (validità, limite, email vincolata, validazione), configurazione di Mailgun, testo
+dell'email, client Mailgun con un finto server HTTP.
+
+### Possibili seguiti
+- "Password dimenticata" via email, ora che l'app sa inviarle.
+- Stato di consegna (consegnata / rimbalzata) tramite i webhook di Mailgun.
+- Limitare i link inviati a una lista ai soli iscritti della lista (controllo con le API di Mailgun).
+
 ## Decisioni prese
 
 1. **Avvisi**: si mostrano anche quelli di tutta la rete (es. sciopero generale), oltre a quelli sulle linee
@@ -246,3 +286,5 @@ Con `UMAMI_URL` vuota gli endpoint `/stats/*` rispondono 404.
 3. **Recupero password in autonomia**: fuori; basta il 🔑 dell'admin.
 4. **Umami**: statistiche anonime, nessun `umami.identify`.
 5. **Umami**: c'è già un'istanza, si collega con due variabili.
+6. **Inviti**: link per più persone con numero massimo e durata; inviti personali per email vincolati
+   all'indirizzo; mailing list gestite in Mailgun; messaggio uguale per tutti; solo gli admin invitano.

@@ -12,7 +12,7 @@ namespace AtacMonitor.Api;
 
 public sealed record LoginRequest(string Email, string Password, bool Remember = true);
 
-public sealed record RegisterRequest(string Email, string Password, string InviteCode);
+public sealed record RegisterRequest(string? Email, string Password, string InviteCode);
 
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
@@ -50,22 +50,38 @@ public static class AuthEndpoints
             return Results.Ok(new MeResponse(user.Email!, user.IsAdmin));
         });
 
+        // Dati dell'invito per la pagina di registrazione: se è personale, l'email da usare.
+        group.MapGet("/invite/{code}", async (string code, AppDbContext db) =>
+        {
+            var invite = await db.Invites.AsNoTracking().FirstOrDefaultAsync(i => i.Code == NormalizeCode(code));
+            if (InviteRules.CheckRedeem(invite, email: null, DateTime.UtcNow) is { } error) return ProfileEndpoints.Problem(error);
+            return Results.Ok(new { invite!.Email, invite.ExpiresAt, Personal = invite.MaxUses == 1 });
+        });
+
         group.MapPost("/register", async (RegisterRequest req, UserManager<AppUser> users, SignInManager<AppUser> signIn, AppDbContext db) =>
         {
             var code = NormalizeCode(req.InviteCode);
-            var invite = await db.Invites.FirstOrDefaultAsync(i => i.Code == code);
-            if (invite is null || invite.UsedAt is not null || invite.ExpiresAt < DateTime.UtcNow)
-                return ProfileEndpoints.Problem("Codice d'invito non valido o già usato.");
+            var email = (req.Email ?? string.Empty).Trim();
+            var now = DateTime.UtcNow;
+            var invite = await db.Invites.AsNoTracking().FirstOrDefaultAsync(i => i.Code == code);
+            if (InviteRules.CheckRedeem(invite, email, now) is { } error) return ProfileEndpoints.Problem(error);
 
-            var email = req.Email.Trim();
+            // Tutto in una transazione: se la creazione dell'account fallisce, il posto torna libero.
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            // Prenota un posto in modo atomico: due registrazioni contemporanee non superano il limite.
+            var reserved = await db.Invites
+                .Where(i => i.Code == code && i.RevokedAt == null && i.ExpiresAt >= now && i.UseCount < i.MaxUses)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.UseCount, i => i.UseCount + 1));
+            if (reserved == 0) return ProfileEndpoints.Problem(InviteRules.CheckRedeem(invite, email, now) ?? "Questo link ha raggiunto il numero massimo di iscrizioni.");
+
             var user = new AppUser { UserName = email, Email = email, EmailConfirmed = true };
             var created = await users.CreateAsync(user, req.Password);
             if (!created.Succeeded) return ProfileEndpoints.Problem(Describe(created));
 
-            invite.UsedAt = DateTime.UtcNow;
-            invite.UsedById = user.Id;
+            db.InviteRedemptions.Add(new InviteRedemption { InviteCode = code, UserId = user.Id, Email = email, RedeemedAt = now });
             db.Profiles.Add(new Profile { UserId = user.Id, Name = "Il mio profilo" });
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             await signIn.SignInAsync(user, isPersistent: true);
             return Results.Ok(new MeResponse(user.Email!, user.IsAdmin));

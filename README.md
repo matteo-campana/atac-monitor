@@ -60,8 +60,10 @@ dai tempi di percorrenza che misura giorno dopo giorno.
 - 🔄 **Aggiornamento** ogni 30 s, ogni minuto o manuale.
 - 🗺️ **Mappa di Roma inclusa**, con tema chiaro e scuro automatico. Durante l'uso non si contattano
   servizi esterni.
-- 👥 **Per te e i tuoi amici**: login con email e password, account creati tramite codici d'invito.
-  Dal pannello di amministrazione scegli chi è amministratore.
+- 👥 **Per te e i tuoi amici**: login con email e password, account creati con un invito personale o
+  con un link valido per più persone. Gli inviti possono partire per email, anche a una mailing list,
+  con Mailgun (facoltativo). Dalla pagina di amministrazione vedi chi si è registrato con ogni link e
+  scegli chi è amministratore.
 - 🎯 **Accuratezza misurata**: il pannello di amministrazione confronta le stime mostrate con il
   passaggio reale dei bus (errore tipico, tendenza, quante volte l'arrivo cade nell'intervallo).
 - 🔒 **Privacy**: la posizione GPS non lascia il telefono. Indirizzi e mappa restano sul tuo server.
@@ -97,8 +99,9 @@ docker compose pull && docker compose up -d
 
 - Al primo avvio l'app scarica gli orari ATAC e li elabora: ci vogliono circa 30 secondi.
 - Poi apri `http://<host>:8080` e accedi con le credenziali dell'amministratore.
-- Per gli amici: **menu ☰ → Amministrazione → Inviti → Crea**. Il link d'invito viene copiato negli
-  appunti e vale una sola volta.
+- Per gli amici: **menu ☰ → Amministrazione → Inviti**. Un invito "per una persona" vale una sola
+  volta; un link "per più persone" vale fino al numero di iscrizioni che scegli. Il link viene copiato
+  negli appunti, oppure parte per email se hai configurato Mailgun ([vedi sotto](#inviti-per-email-con-mailgun)).
 - **Aggiornare**: `docker compose pull && docker compose up -d`.
 
 📖 La guida completa è in **[docs/deploy.md](docs/deploy.md)**. Spiega Nginx Proxy Manager, Cloudflare
@@ -118,6 +121,10 @@ variabili d'ambiente del container:
 | `SOURCE_CODE_URL` | `Atac__SourceCodeUrl` | questo repository | Link al codice sorgente mostrato nell'app ([vedi Licenza](#licenza)). |
 | — | `Atac__ServiceAlertsUrl` | feed di Roma Mobilità | Feed GTFS-Realtime degli avvisi di servizio. Vuoto li disattiva. |
 | `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID` | `Atac__UmamiScriptUrl`, `Atac__UmamiWebsiteId` | — (spente) | Statistiche d'uso con la tua istanza di Umami ([vedi sotto](#statistiche-duso-con-umami)). |
+| `PUBLIC_URL` | `Atac__PublicUrl` | — | Indirizzo pubblico dell'app (es. `https://bus.tuodominio.it`), usato nei link delle email d'invito. Vuoto = quello con cui l'amministratore apre il pannello. |
+| `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` | `Atac__MailgunApiKey`, `Atac__MailgunDomain` | — (spento) | Inviti per email con Mailgun ([vedi sotto](#inviti-per-email-con-mailgun)). |
+| `MAILGUN_REGION` | `Atac__MailgunRegion` | `us` | Regione dell'account Mailgun: `eu` o `us`. |
+| `MAIL_FROM` | `Atac__MailFrom` | `Bus Roma <noreply@MAILGUN_DOMAIN>` | Mittente delle email. |
 | `IMAGE` | — | `ghcr.io/matteo-campana/atac-monitor:latest` | Immagine da usare; per esempio `:1.0.0` per restare su una versione precisa. |
 | `MAP_BBOX` (solo build dal sorgente) | — | `12.23,41.65,12.86,42.10` | Area della mappa scaricata durante la build (lon min, lat min, lon max, lat max). |
 | — | `Atac__GtfsUpdateHour` | `4` | Ora del controllo notturno di nuovi orari ATAC. |
@@ -148,7 +155,7 @@ capire quali funzioni si usano davvero:
 | `aggiungi-linea`, `rimuovi-linea` | `linea` (es. `8`) | `apri-avvisi`, `nascondi-avvisi` | `numero` |
 | `scelta-fermata` | `modo`: mappa / elenco / auto | `tocca-arrivo` | `tipo`: live / orario |
 | `preferita` | `azione`: aggiungi / togli | `apri-amministrazione` | — |
-| `partenza-indirizzo` | `modo`: ricerca / mappa / recente / gps | `crea-invito` | `giorni` |
+| `partenza-indirizzo` | `modo`: ricerca / mappa / recente / gps | `crea-invito` | `giorni`, `tipo`: personale / link, `invio`: nessuno / persona / lista |
 | `ricerca-indirizzo` | `trovato`: si / no | | |
 
 Gli eventi non contengono mai posizione, indirizzi o testo cercato, email, codici d'invito né fermate: lo
@@ -158,6 +165,37 @@ raccoglie statistiche d'uso anonime.
 
 `UMAMI_SCRIPT_URL` dev'essere raggiungibile **dal browser** di chi usa l'app, non solo dal server. Se
 l'app è in HTTPS, anche Umami deve esserlo, altrimenti il browser blocca lo script.
+
+### Inviti per email con Mailgun
+
+Facoltativi e spenti di default: senza Mailgun gli inviti funzionano lo stesso, copi il link e lo mandi
+tu. Con [Mailgun](https://www.mailgun.com) l'app invia lei l'email con il link di registrazione.
+
+1. In Mailgun verifica un dominio di invio (*Sending → Domains*), per esempio `mg.tuodominio.it`.
+2. Crea una chiave API (*Account → API Keys*). Nota la **regione** dell'account: EU o US.
+3. Nel `.env`:
+   ```bash
+   PUBLIC_URL=https://bus.tuodominio.it
+   MAILGUN_API_KEY=la-tua-chiave
+   MAILGUN_DOMAIN=mg.tuodominio.it
+   MAILGUN_REGION=eu
+   MAIL_FROM=Bus Roma <inviti@tuodominio.it>   # facoltativo
+   ```
+4. `docker compose up -d`. Nel log compare `Invio email attivo con Mailgun`. In **Amministrazione →
+   Sistema** puoi mandarti un'email di prova.
+
+Poi, in **Amministrazione → Inviti**:
+
+- **Per una persona**: scrivi la sua email. Riceve un link personale che vale una sola volta e solo per
+  quell'indirizzo: nella pagina di registrazione l'email è già compilata e non si può cambiare.
+- **Per più persone**: scegli quante persone al massimo e, se vuoi, una **mailing list** di Mailgun
+  (*Send → Mailing lists*). L'email arriva a tutti gli iscritti della lista; l'elenco delle liste e il
+  numero di iscritti si leggono da Mailgun, e il limite di persone si propone uguale agli iscritti.
+
+Il messaggio è lo stesso per tutti. Se l'invio non riesce l'invito resta valido: lo vedi segnato
+"email non inviata" e puoi riprovare con ✉. Il tracciamento di aperture e clic di Mailgun è disattivato,
+così i link portano direttamente all'app. L'app contatta Mailgun solo quando un amministratore invia
+un invito o un'email di prova, mai durante l'uso normale.
 
 ### Dati e backup
 
@@ -244,7 +282,7 @@ Roma Mobilità (GTFS + GTFS-Realtime)
 
 ### Amministratori
 
-Dal pannello **Amministrazione → Utenti**:
+Dalla pagina **Amministrazione → Utenti** (menu ☰ → Amministrazione):
 
 - ⭐ rende amministratore un utente, ☆ gli toglie i permessi. Il cambio vale entro un minuto, senza
   disconnettere la persona;
@@ -253,6 +291,18 @@ Dal pannello **Amministrazione → Utenti**:
 
 Non puoi togliere i permessi a te stesso e deve restare almeno un amministratore. L'account di
 `ADMIN_EMAIL` torna amministratore a ogni riavvio: è l'accesso di emergenza.
+
+### Le email d'invito non arrivano
+
+In **Amministrazione → Sistema** premi "Invia un'email di prova a me": il messaggio di errore dice cosa
+non va.
+
+- "Mailgun ha rifiutato la chiave API": controlla `MAILGUN_API_KEY` e che `MAILGUN_REGION` sia quella
+  dell'account (`eu` per gli account europei).
+- "Mailgun non trova il dominio": `MAILGUN_DOMAIN` dev'essere il dominio di invio verificato su Mailgun.
+- Nessun errore ma l'email non arriva: guarda lo spam e i log di Mailgun (*Send → Logs*). Con un
+  dominio *sandbox* Mailgun consegna solo ai destinatari autorizzati.
+- Il link nell'email porta all'indirizzo sbagliato: imposta `PUBLIC_URL`.
 
 ### Non riesco ad accedere
 

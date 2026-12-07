@@ -337,3 +337,88 @@ body.picking-start .leaflet-container { cursor: crosshair; }
 .about-line { margin-top: 18px; text-align: center; line-height: 1.5; }
 .drawer .about-line { text-align: left; margin-top: 0; }
 .about-line a, .drawer a { color: var(--accent); }
+
+/* ---------- Pagina di amministrazione ---------- */
+/* La pagina scorre normalmente (l'app invece è a tutto schermo con la mappa fissa). */
+body.admin { height: auto; min-height: 100%; overflow: visible; background: var(--bg-soft); }
+a.btn { text-decoration: none; color: inherit; }
+.admin-header {
+  position: sticky; top: 0; z-index: 10; background: var(--bg-elev); border-bottom: 1px solid var(--border);
+  padding: max(10px, env(safe-area-inset-top)) 16px 0;
+}
+.admin-header-row { display: flex; align-items: center; gap: 12px; max-width: 1000px; margin: 0 auto; }
+.admin-header h1 { margin: 0; font-size: 1.2em; }
+.admin-tabs { max-width: 1000px; margin: 10px auto 10px; }
+.admin-page { max-width: 1000px; margin: 0 auto; padding: 16px 16px max(32px, env(safe-area-inset-bottom)); }
+.card { background: var(--bg-elev); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); padding: 16px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 12px; font-size: 1.1em; }
+.card-head { padding: 0 0 8px; }
+.card-head h2 { margin: 0; }
+.card .section-title { padding-left: 0; }
+.card .segmented { margin-bottom: 12px; }
+.segmented.small { margin-bottom: 0; }
+.segmented.small button { padding: .3em .8em; font-size: .88em; }
+
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
+.form-grid label { font-size: .85em; font-weight: 600; display: flex; flex-direction: column; gap: 5px; }
+.form-grid .error-text, .form-grid .form-actions { grid-column: 1 / -1; margin: 0; }
+.form-actions { display: flex; gap: 8px; margin-top: 12px; }
+.form-grid .form-actions { margin-top: 0; }
+.hint { font-size: .85em; font-weight: 400; color: var(--fg-soft); line-height: 1.35; }
+.input:disabled { opacity: .55; }
+.input[readonly] { background: var(--bg-soft); }
+
+.notice { margin-top: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: .92em; }
+.notice p { margin: 0 0 6px; line-height: 1.45; }
+.notice.ok { background: color-mix(in srgb, var(--ok) 10%, transparent); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.notice.warn { background: color-mix(in srgb, var(--warn) 12%, transparent); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.notice .input.code { font-size: .85em; font-weight: 500; letter-spacing: 0; }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: .9em; }
+.data-table th { text-align: left; font-size: .85em; color: var(--fg-soft); font-weight: 600; padding: 6px 6px; border-bottom: 1px solid var(--border); }
+.data-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.data-table td.actions { white-space: nowrap; text-align: right; }
+.data-table td.actions .btn { margin-left: 2px; }
+.data-table .ellipsis { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.invites-table tr.open td { border-bottom-color: transparent; }
+.invites-table tr.details td { background: var(--bg-soft); border-radius: 0 0 10px 10px; padding: 12px; }
+.link-btn { border: none; background: none; padding: 0; cursor: pointer; color: inherit; text-align: left; }
+.link-btn:hover { color: var(--accent); }
+.nowrap { white-space: nowrap; }
+.break { overflow-wrap: anywhere; }
+.code.break { font-weight: 500; letter-spacing: 0; font-size: .9em; }
+.meter { height: 4px; border-radius: 2px; background: var(--border); margin-top: 5px; width: 64px; overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--accent); }
+.badge {
+  display: inline-block; font-size: .78em; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  background: var(--bg-soft); color: var(--fg-soft); margin: 0 4px 2px 0;
+}
+.badge.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.badge.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.badge.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.registrations { margin: 0; padding-left: 1.4em; font-size: .92em; }
+.registrations li { padding: 3px 0; }
+.registrations li span + span { margin-left: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.auth-card .hint { margin-top: 2px; }
+
+/* Sul telefono le righe delle tabelle diventano schede: niente scorrimento orizzontale. */
+@media (max-width: 640px) {
+  .admin-page { padding-left: 10px; padding-right: 10px; }
+  .card { padding: 14px 12px; }
+  .data-table thead { display: none; }
+  .data-table, .data-table tbody, .data-table td { display: block; }
+  .data-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .data-table td { border: none; padding: 2px 0; grid-column: 1; }
+  .data-table td.actions { grid-column: 2; grid-row: 1 / span 6; align-self: start; display: flex; flex-direction: column; gap: 4px; }
+  .data-table td.actions .btn { margin: 0; }
+  .data-table td[data-label]::before { content: attr(data-label) " "; color: var(--fg-faint); font-size: .85em; }
+  .data-table td[data-label] { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .data-table td[data-label] .meter { margin-top: 0; }
+  .data-table .ellipsis { max-width: 100%; }
+  .invites-table tr.details { display: block; padding: 0 0 8px; }
+  .invites-table tr.details td { border-radius: 10px; }
+  .invites-table tr.open { border-bottom: none; }
+  .kv { grid-template-columns: 1fr; gap: 0; }
+  .kv > span:nth-child(odd) { margin-top: 6px; font-size: .85em; }
+}

@@ -7,6 +7,7 @@ using AtacMonitor.Api;
 using AtacMonitor.Data;
 using AtacMonitor.Eta;
 using AtacMonitor.Gtfs;
+using AtacMonitor.Mail;
 using AtacMonitor.Map;
 using AtacMonitor.Realtime;
 using Microsoft.AspNetCore.DataProtection;
@@ -111,6 +112,12 @@ builder.Services.AddHttpClient("realtime", c =>
     c.Timeout = TimeSpan.FromSeconds(20);
     c.DefaultRequestHeaders.UserAgent.ParseAdd("AtacMonitor/1.0");
 });
+builder.Services.AddHttpClient(MailgunClient.HttpClientName, c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(20);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("AtacMonitor/1.0");
+});
+builder.Services.AddSingleton<MailgunClient>();
 builder.Services.AddSingleton<GtfsStore>();
 builder.Services.AddSingleton<GtfsImporter>();
 builder.Services.AddSingleton<GtfsUpdateService>();
@@ -241,6 +248,14 @@ static async Task InitializeDatabaseAsync(IServiceProvider services)
                           "sia Atac__UmamiWebsiteId (id del sito, nel formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).");
     else if (options.Umami is { } umamiOptions)
         logger.LogInformation("Statistiche d'uso attive con Umami ({Origin})", umamiOptions.Origin);
+    if (options.Mailgun is { } mailgun)
+        logger.LogInformation("Invio email attivo con Mailgun ({Domain}, regione {Region}), mittente {From}",
+            mailgun.Domain, mailgun.Region.ToUpperInvariant(), mailgun.Sender);
+    else if (!string.IsNullOrWhiteSpace(options.MailgunApiKey) || !string.IsNullOrWhiteSpace(options.MailgunDomain))
+        logger.LogWarning("Invio email spento: servono Atac__MailgunApiKey e Atac__MailgunDomain (es. mg.tuodominio.it), " +
+                          "Atac__MailgunRegion \"eu\" o \"us\" e, se impostato, un Atac__MailFrom valido (es. Bus Roma <inviti@tuodominio.it>).");
+    if (!string.IsNullOrWhiteSpace(options.PublicUrl) && options.PublicBaseUrl is null)
+        logger.LogWarning("Atac__PublicUrl non valido ({PublicUrl}): serve un indirizzo come https://bus.tuodominio.it", options.PublicUrl);
     if (string.IsNullOrWhiteSpace(options.AdminEmail) || string.IsNullOrWhiteSpace(options.AdminPassword))
     {
         if (!await db.Users.AnyAsync(u => u.IsAdmin))

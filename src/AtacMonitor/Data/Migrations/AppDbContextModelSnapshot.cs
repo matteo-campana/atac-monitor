@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207131421_EtaEvaluations";
+    public override string LastMigrationId => "20261207143610_InviteLinks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -149,22 +149,70 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EmailError")
+                    .HasMaxLength(300)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("EmailSentAt")
+                    .HasColumnType("TEXT");
+
                 b.Property<DateTime>("ExpiresAt")
                     .HasColumnType("TEXT");
+
+                b.Property<string>("MailingList")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("MaxUses")
+                    .HasColumnType("INTEGER");
 
                 b.Property<string>("Note")
                     .HasMaxLength(100)
                     .HasColumnType("TEXT");
 
-                b.Property<DateTime?>("UsedAt")
+                b.Property<DateTime?>("RevokedAt")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("UsedById")
-                    .HasColumnType("TEXT");
+                b.Property<int>("UseCount")
+                    .HasColumnType("INTEGER");
 
                 b.HasKey("Code");
 
                 b.ToTable("Invites");
+            });
+
+        modelBuilder.Entity("AtacMonitor.Data.InviteRedemption", b =>
+            {
+                b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("InviteCode")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("RedeemedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("InviteCode");
+
+                b.ToTable("InviteRedemptions");
             });
 
         modelBuilder.Entity("AtacMonitor.Data.Profile", b =>
@@ -408,6 +456,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AspNetUserTokens");
             });
 
+        modelBuilder.Entity("AtacMonitor.Data.InviteRedemption", b =>
+            {
+                b.HasOne("AtacMonitor.Data.Invite", null)
+                    .WithMany("Redemptions")
+                    .HasForeignKey("InviteCode")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("AtacMonitor.Data.Profile", b =>
             {
                 b.HasOne("AtacMonitor.Data.AppUser", null)
@@ -489,6 +546,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("AtacMonitor.Data.AppUser", b =>
             {
                 b.Navigation("Profiles");
+            });
+
+        modelBuilder.Entity("AtacMonitor.Data.Invite", b =>
+            {
+                b.Navigation("Redemptions");
             });
 
         modelBuilder.Entity("AtacMonitor.Data.Profile", b =>

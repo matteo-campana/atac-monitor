@@ -49,6 +49,31 @@ public sealed class AppOptions
     /// <summary>Configurazione di Umami se entrambi i valori sono validi, altrimenti null (statistiche spente).</summary>
     public UmamiSettings? Umami => UmamiSettings.From(UmamiScriptUrl, UmamiWebsiteId);
 
+    /// <summary>Indirizzo pubblico dell'app (es. https://bus.tuodominio.it), usato nei link delle email.
+    /// Vuoto = quello con cui l'amministratore ha aperto il pannello.</summary>
+    public string? PublicUrl { get; set; }
+
+    /// <summary>Invio delle email con Mailgun (facoltativo): chiave API privata dell'account.</summary>
+    public string? MailgunApiKey { get; set; }
+
+    /// <summary>Dominio di invio verificato su Mailgun (es. mg.tuodominio.it).</summary>
+    public string? MailgunDomain { get; set; }
+
+    /// <summary>Regione dell'account Mailgun: "eu" o "us" (default).</summary>
+    public string? MailgunRegion { get; set; }
+
+    /// <summary>Mittente delle email, es. "Bus Roma &lt;inviti@tuodominio.it&gt;". Vuoto = Bus Roma &lt;noreply@dominio&gt;.</summary>
+    public string? MailFrom { get; set; }
+
+    /// <summary>Configurazione di Mailgun se i valori sono validi, altrimenti null (invio email spento).</summary>
+    public Mail.MailgunSettings? Mailgun => Mail.MailgunSettings.From(MailgunApiKey, MailgunDomain, MailgunRegion, MailFrom);
+
+    /// <summary>PublicUrl se è un indirizzo http/https valido (senza barra finale), altrimenti null.</summary>
+    public string? PublicBaseUrl =>
+        Uri.TryCreate(PublicUrl?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" && string.IsNullOrEmpty(uri.Query)
+            ? uri.GetLeftPart(UriPartial.Path).TrimEnd('/')
+            : null;
+
     public string DatabasePath => Path.Combine(DataDir, "app.db");
     public string GtfsDir => Path.Combine(DataDir, "gtfs");
     public string KeysDir => Path.Combine(DataDir, "keys");
