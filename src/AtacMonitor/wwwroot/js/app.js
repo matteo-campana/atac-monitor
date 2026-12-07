@@ -4,7 +4,6 @@
 import { aboutHtml, api, esc, loadAnalytics } from './api.js';
 import { MapView } from './map.js';
 import { distance, fmtDistance, fmtMinutes, leaveAdvice, nearest, walkSeconds } from './geo.js';
-import { openAdmin } from './admin.js';
 import { track } from './stats.js';
 import { alertsModalHtml, alertStops, bannerHtml, dismissAlerts, routeHasAlert, visibleAlerts } from './alerts.js';
 
@@ -836,7 +835,10 @@ function renderDrawer() {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
     location.href = '/login.html';
   });
-  $('admin-btn')?.addEventListener('click', () => { closeDrawer(); track('apri-amministrazione'); openAdmin(toast); });
+  $('admin-btn')?.addEventListener('click', async () => {
+    await track('apri-amministrazione');
+    location.href = '/admin.html';
+  });
 }
 
 // ======================= Varie =======================

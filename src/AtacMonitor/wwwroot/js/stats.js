@@ -23,7 +23,7 @@ export const EVENTS = {
   'nascondi-avvisi': ['numero'],
   'tocca-arrivo': ['tipo'], // live | orario
   'apri-amministrazione': [],
-  'crea-invito': ['giorni'],
+  'crea-invito': ['giorni', 'tipo', 'invio'], // tipo: personale | link · invio: nessuno | persona | lista
 };
 
 /** Valori ammessi: numeri e parole brevi senza spazi (es. "8", "mappa", "si"). */

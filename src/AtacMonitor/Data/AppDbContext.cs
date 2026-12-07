@@ -41,6 +41,10 @@ public sealed class ProfileStop
     public required string StopId { get; set; }
 }
 
+/// <summary>
+/// Invito alla registrazione. Con MaxUses = 1 è personale (e, se ha un'email, vale solo per quell'indirizzo);
+/// con MaxUses &gt; 1 è un link valido per più persone, eventualmente inviato a una mailing list.
+/// </summary>
 public sealed class Invite
 {
     public required string Code { get; set; }
@@ -48,8 +52,29 @@ public sealed class Invite
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime ExpiresAt { get; set; }
     public string? Note { get; set; }
-    public string? UsedById { get; set; }
-    public DateTime? UsedAt { get; set; }
+    /// <summary>Quante persone possono registrarsi con questo invito.</summary>
+    public int MaxUses { get; set; } = 1;
+    /// <summary>Quante si sono già registrate (aggiornato in modo atomico alla registrazione).</summary>
+    public int UseCount { get; set; }
+    /// <summary>Invito personale inviato per email: ci si può registrare solo con questo indirizzo.</summary>
+    public string? Email { get; set; }
+    /// <summary>Indirizzo della mailing list (Mailgun) a cui è stato inviato il link.</summary>
+    public string? MailingList { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    public DateTime? EmailSentAt { get; set; }
+    /// <summary>Ultimo errore di invio dell'email, se l'invio non è riuscito.</summary>
+    public string? EmailError { get; set; }
+    public List<InviteRedemption> Redemptions { get; set; } = [];
+}
+
+/// <summary>Registrazione avvenuta con un invito. L'email resta anche se l'account viene eliminato.</summary>
+public sealed class InviteRedemption
+{
+    public long Id { get; set; }
+    public required string InviteCode { get; set; }
+    public required string UserId { get; set; }
+    public required string Email { get; set; }
+    public DateTime RedeemedAt { get; set; } = DateTime.UtcNow;
 }
 
 /// <summary>Tempo reale misurato tra la partenza da una fermata e la partenza dalla successiva.</summary>
@@ -92,6 +117,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
     public DbSet<ProfileLine> ProfileLines => Set<ProfileLine>();
     public DbSet<ProfileStop> ProfileStops => Set<ProfileStop>();
     public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<InviteRedemption> InviteRedemptions => Set<InviteRedemption>();
     public DbSet<EtaEvaluation> EtaEvaluations => Set<EtaEvaluation>();
     public DbSet<SegmentObservation> SegmentObservations => Set<SegmentObservation>();
 
@@ -130,6 +156,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             e.HasKey(i => i.Code);
             e.Property(i => i.Code).HasMaxLength(32);
             e.Property(i => i.Note).HasMaxLength(100);
+            e.Property(i => i.Email).HasMaxLength(256);
+            e.Property(i => i.MailingList).HasMaxLength(256);
+            e.Property(i => i.EmailError).HasMaxLength(300);
+            e.HasMany(i => i.Redemptions).WithOne().HasForeignKey(r => r.InviteCode).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<InviteRedemption>(e =>
+        {
+            e.Property(r => r.InviteCode).HasMaxLength(32);
+            e.Property(r => r.Email).HasMaxLength(256);
+            e.HasIndex(r => r.InviteCode);
         });
         builder.Entity<SegmentObservation>(e =>
         {
