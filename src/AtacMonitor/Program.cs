@@ -43,7 +43,11 @@ Directory.CreateDirectory(options.DataDir);
 Directory.CreateDirectory(options.KeysDir);
 
 // --- Dati ---
-builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={options.DatabasePath}"));
+// SplitQuery: un profilo carica sia Lines sia Stops; con una query unica SQLite
+// restituirebbe il prodotto cartesiano delle due collezioni.
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(
+    $"Data Source={options.DatabasePath}",
+    s => s.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(options.KeysDir))
     .SetApplicationName("AtacMonitor");
