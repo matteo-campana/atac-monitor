@@ -422,3 +422,8 @@ a.btn { text-decoration: none; color: inherit; }
   .kv { grid-template-columns: 1fr; gap: 0; }
   .kv > span:nth-child(odd) { margin-top: 6px; font-size: .85em; }
 }
+
+/* ---------- Password dimenticata ---------- */
+.auth-card .forgot-link { align-self: center; color: var(--accent); text-decoration: none; }
+.auth-card .notice { margin: 0; line-height: 1.45; }
+.auth-card form > p.small-text.muted { margin: 0; line-height: 1.45; }

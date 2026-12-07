@@ -25,7 +25,7 @@ services:
       # Statistiche d'uso con Umami (facoltative): vuote = disattivate. Vedi "Statistiche d'uso" nel README.
       Atac__UmamiScriptUrl: ${UMAMI_SCRIPT_URL:-}
       Atac__UmamiWebsiteId: ${UMAMI_WEBSITE_ID:-}
-      # Indirizzo pubblico dell'app, usato nei link delle email d'invito.
+      # Indirizzo pubblico dell'app, usato nei link delle email (inviti e "Password dimenticata?").
       Atac__PublicUrl: ${PUBLIC_URL:-}
       # Inviti per email con Mailgun (facoltativi): vuoti = disattivati. Vedi "Inviti per email" nel README.
       Atac__MailgunApiKey: ${MAILGUN_API_KEY:-}

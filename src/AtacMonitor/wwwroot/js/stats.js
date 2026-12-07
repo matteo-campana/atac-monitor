@@ -9,6 +9,8 @@
 export const EVENTS = {
   login: [],
   registrazione: [],
+  'password-dimenticata': [],
+  'password-reimpostata': [],
   'cambio-profilo': [],
   'nuovo-profilo': [],
   'aggiungi-linea': ['linea'],

@@ -31,6 +31,18 @@
         <label class="check"><input type="checkbox" name="remember" checked> Ricordami su questo dispositivo</label>
         <p class="error-text small-text" id="login-error" role="alert" hidden></p>
         <button class="btn primary" type="submit">Accedi</button>
+        <button class="link-btn small-text forgot-link" type="button" id="forgot-link" hidden>Password dimenticata?</button>
+      </form>
+
+      <form id="forgot-form" autocomplete="on" hidden>
+        <p class="small-text muted">Scrivi l'email del tuo account: ti mandiamo un link per scegliere una nuova password.</p>
+        <label>Email
+          <input class="input" type="email" name="email" autocomplete="username" required>
+        </label>
+        <p class="error-text small-text" id="forgot-error" role="alert" hidden></p>
+        <p class="notice ok small-text" id="forgot-done" role="status" hidden></p>
+        <button class="btn primary" type="submit">Mandami il link</button>
+        <button class="link-btn small-text forgot-link" type="button" id="forgot-back">← Torna all'accesso</button>
       </form>
 
       <form id="register-form" autocomplete="on" hidden>

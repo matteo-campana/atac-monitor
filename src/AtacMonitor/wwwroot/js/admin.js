@@ -374,9 +374,9 @@ async function copyLink(link) {
 
 async function showUsers() {
   const panel = $('tab-utenti');
-  let users;
+  let users, mail;
   try {
-    users = await api('/api/admin/users');
+    [users, mail] = await Promise.all([api('/api/admin/users'), mailConfig()]);
   } catch (err) {
     panel.innerHTML = `<p class="error-text">${esc(err.message)}</p>`;
     return;
@@ -396,6 +396,7 @@ async function showUsers() {
               <td class="actions">${u.isMe ? '' : `
                 <button class="btn small" type="button" data-admin="${esc(u.id)}" data-email="${esc(u.email)}" data-make="${!u.isAdmin}"
                   title="${u.isAdmin ? 'Togli i permessi di amministratore' : 'Rendi amministratore'}">${u.isAdmin ? '☆' : '⭐'}</button>
+                ${mail.enabled ? `<button class="btn small" type="button" data-send-reset="${esc(u.id)}" data-email="${esc(u.email)}" title="Manda per email il link per scegliere una nuova password" aria-label="Manda il link per una nuova password">✉</button>` : ''}
                 <button class="btn small" type="button" data-reset="${esc(u.id)}" title="Nuova password temporanea" aria-label="Nuova password temporanea">🔑</button>
                 ${u.isAdmin ? '' : `<button class="btn small danger" type="button" data-delete="${esc(u.id)}" data-email="${esc(u.email)}" title="Elimina account" aria-label="Elimina account">✕</button>`}`}
               </td>
@@ -425,6 +426,18 @@ async function showUsers() {
       prompt('Password temporanea (comunicala all\'utente, potrà cambiarla dal menu):', password);
     } catch (err) {
       toast(err.message);
+    }
+  }));
+  panel.querySelectorAll('[data-send-reset]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm(`Mandare a ${b.dataset.email} un'email con il link per scegliere una nuova password? La password attuale resta valida finché non la cambia.`)) return;
+    b.disabled = true;
+    try {
+      const { to } = await api(`/api/admin/users/${encodeURIComponent(b.dataset.sendReset)}/send-reset`, { method: 'POST' });
+      toast(`Link inviato a ${to}: vale un'ora.`);
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      b.disabled = false;
     }
   }));
   panel.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', async () => {
@@ -473,6 +486,9 @@ async function showSystem() {
           <span class="muted">Stato</span><span class="ok-text">Attivo</span>
           <span class="muted">Dominio</span><span>${esc(mail.domain)} · regione ${esc(mail.region)}</span>
           <span class="muted">Mittente</span><span>${esc(mail.from)}</span>
+          <span class="muted">Password dimenticata</span><span>${mail.passwordReset
+    ? 'Attivo: dalla pagina di accesso chiunque può chiedere il link per email'
+    : '<span class="warn-text">Spento: serve PUBLIC_URL nel .env, perché il link nell\'email non può fidarsi dell\'indirizzo della richiesta.</span>'}</span>
           <span class="muted">Link negli inviti</span><span class="break">${esc(mail.baseUrl)}${mail.publicUrlConfigured ? ''
     : '<br><span class="small-text warn-text">Preso dall\'indirizzo con cui hai aperto questa pagina. Per fissarlo imposta PUBLIC_URL nel .env.</span>'}</span>
         </div>

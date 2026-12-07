@@ -274,16 +274,41 @@ Regole sugli inviti (validità, limite, email vincolata, validazione), configura
 dell'email, client Mailgun con un finto server HTTP.
 
 ### Possibili seguiti
-- "Password dimenticata" via email, ora che l'app sa inviarle.
 - Stato di consegna (consegnata / rimbalzata) tramite i webhook di Mailgun.
 - Limitare i link inviati a una lista ai soli iscritti della lista (controllo con le API di Mailgun).
+
+## 6. Password dimenticata
+
+> **Stato: fatto.** Link per email valido un'ora e una volta, risposta uguale per account esistenti e
+> non, limite di un'email ogni 5 minuti per account, link costruito solo da `PUBLIC_URL`.
+
+### Cosa cambia per te
+- Nella pagina di accesso compare **"Password dimenticata?"** (solo con Mailgun e `PUBLIC_URL`).
+- Il link porta a `/reset-password.html`: si sceglie la nuova password e si entra subito nell'app.
+- In **Amministrazione → Utenti** il pulsante ✉ manda il link a un utente, in alternativa alla password
+  temporanea 🔑.
+
+### Backend
+- `POST /api/auth/forgot-password`: risponde sempre `{ sent: true }`; l'email parte in background, così
+  né il testo né il tempo di risposta dicono se l'account esiste. `PasswordResetThrottle` limita a
+  un'email ogni 5 minuti per account (in memoria).
+- `POST /api/auth/reset-password`: token di Identity (`DataProtectionTokenProviderOptions.TokenLifespan` =
+  1 ora). Il reset cambia il security stamp: il token non vale più e le altre sessioni si chiudono entro
+  un minuto. Sblocca l'account e azzera i tentativi falliti.
+- `POST /api/admin/users/{id}/send-reset`.
+- Il link usa solo `PUBLIC_URL` (mai `Host` o `X-Forwarded-Host`, falsificabili) e porta utente e token
+  dopo il `#` (Base64 URL-safe).
+
+### Test
+Codifica del token, forma del link, testo dell'email, limite per account, condizioni di attivazione.
 
 ## Decisioni prese
 
 1. **Avvisi**: si mostrano anche quelli di tutta la rete (es. sciopero generale), oltre a quelli sulle linee
    seguite e sulla fermata scelta.
 2. **Accuratezza**: solo nel pannello admin, per ora.
-3. **Recupero password in autonomia**: fuori; basta il 🔑 dell'admin.
+3. **Recupero password in autonomia**: inizialmente fuori; aggiunto con Mailgun (punto 6). Il 🔑 dell'admin
+   resta per le istanze senza email.
 4. **Umami**: statistiche anonime, nessun `umami.identify`.
 5. **Umami**: c'è già un'istanza, si collega con due variabili.
 6. **Inviti**: link per più persone con numero massimo e durata; inviti personali per email vincolati

@@ -141,6 +141,7 @@ public static class AdminEndpoints
                 settings?.Domain,
                 Region = settings?.Region.ToUpperInvariant(),
                 From = settings?.Sender,
+                PasswordReset = AuthEndpoints.PasswordResetBaseUrl(options.Value, mail) is not null,
                 BaseUrl = BaseUrl(ctx, options.Value),
                 PublicUrlConfigured = options.Value.PublicBaseUrl is not null,
             });
@@ -230,6 +231,20 @@ public static class AdminEndpoints
             if (!result.Succeeded) return ProfileEndpoints.Problem(AuthEndpoints.Describe(result));
             await users.UpdateSecurityStampAsync(user); // disconnette le sessioni aperte
             return Results.Ok(new { password });
+        });
+
+        // Alternativa alla password temporanea: l'utente riceve il link e sceglie lui la nuova password.
+        group.MapPost("/users/{id}/send-reset", async (string id, HttpContext ctx, ClaimsPrincipal principal, UserManager<AppUser> users,
+            MailgunClient mail, IOptions<AppOptions> options, CancellationToken ct) =>
+        {
+            if (mail.Settings is null) return ProfileEndpoints.Problem("Invio email non configurato: imposta MAILGUN_API_KEY e MAILGUN_DOMAIN.");
+            if (id == ProfileEndpoints.UserId(principal))
+                return ProfileEndpoints.Problem("Per la tua password usa \"Cambia password\" nel menu.");
+            var user = await users.FindByIdAsync(id);
+            if (user?.Email is null) return Results.NotFound();
+            try { await mail.SendAsync(await AuthEndpoints.BuildResetEmailAsync(user, users, BaseUrl(ctx, options.Value)), ct); }
+            catch (MailException ex) { return ProfileEndpoints.Problem(ex.Message, 502); }
+            return Results.Ok(new { To = user.Email });
         });
 
         group.MapGet("/status", async (GtfsStore store, RealtimeService realtime, TravelTimeModel model, VehicleTracker tracker,

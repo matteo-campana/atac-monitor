@@ -1,15 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Gli autori di Bus Roma
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { aboutHtml, api, loadAnalytics } from './api.js';
+import { aboutHtml, aboutInfo, api, loadAnalytics } from './api.js';
 import { track } from './stats.js';
 
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
+const forgotForm = document.getElementById('forgot-form');
 const tabLogin = document.getElementById('tab-login');
 const tabRegister = document.getElementById('tab-register');
 
 function showTab(register) {
+  forgotForm.hidden = true;
   loginForm.hidden = register;
   registerForm.hidden = !register;
   tabLogin.classList.toggle('active', !register);
@@ -20,6 +22,9 @@ function showTab(register) {
 
 aboutHtml().then((html) => { document.getElementById('about').innerHTML = html; });
 loadAnalytics();
+
+// "Password dimenticata?" solo se l'istanza sa inviare le email.
+aboutInfo().then((about) => { document.getElementById('forgot-link').hidden = !about?.passwordReset; });
 
 tabLogin.addEventListener('click', () => showTab(false));
 tabRegister.addEventListener('click', () => showTab(true));
@@ -94,4 +99,37 @@ registerForm.addEventListener('submit', (e) => {
     email: registerForm.email.value,
     password: registerForm.password.value,
   }, 'registrazione');
+});
+
+document.getElementById('forgot-link').addEventListener('click', () => {
+  loginForm.hidden = true;
+  forgotForm.hidden = false;
+  document.getElementById('forgot-done').hidden = true;
+  document.getElementById('forgot-error').hidden = true;
+  forgotForm.email.value = loginForm.email.value;
+  forgotForm.email.focus();
+});
+document.getElementById('forgot-back').addEventListener('click', () => showTab(false));
+
+forgotForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById('forgot-error');
+  const done = document.getElementById('forgot-done');
+  const button = forgotForm.querySelector('button[type=submit]');
+  errorEl.hidden = true;
+  done.hidden = true;
+  button.disabled = true;
+  try {
+    await api('/api/auth/forgot-password', { method: 'POST', body: { email: forgotForm.email.value }, redirectOn401: false });
+    track('password-dimenticata');
+    // Stesso messaggio che l'account esista o no: la pagina non rivela chi è registrato.
+    done.textContent = `Se ${forgotForm.email.value.trim()} ha un account, tra poco riceverai un'email con il link per scegliere `
+      + 'una nuova password (vale un\'ora). Controlla anche lo spam.';
+    done.hidden = false;
+  } catch (err) {
+    errorEl.textContent = err.message;
+    errorEl.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
 });
