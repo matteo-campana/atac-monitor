@@ -19,6 +19,9 @@ Ogni punto è un branch e un commit (o una PR) a sé, con test.
 
 ## 1. Gestione admin dal pannello
 
+> **Stato: fatto.** Pulsanti ⭐/☆ e 🔑 anche per gli altri admin, regole sull'ultimo admin e
+> sull'auto-declassamento, eliminazione di un admin bloccata anche via API, cookie ricontrollato ogni minuto.
+
 ### Cosa cambia per te
 Nella tabella **Utenti** compare un pulsante ⭐ "Rendi admin" / "Togli admin". Non serve più il comando
 `reset-admin`, che reimposta anche la password, né modificare il database a mano.
@@ -54,6 +57,10 @@ di un admin.
 ---
 
 ## 2. Avvisi di servizio ATAC
+
+> **Stato: fatto.** Banner, elenco completo, ⚠️ sulle righe e sulla mappa, avvisi "in arrivo" fino a 48 ore
+> prima (o secondo il `communication_period` del feed), stato nel pannello admin. Da verificare sull'homelab:
+> l'URL del feed (`Atac__ServiceAlertsUrl`) e come ATAC compila le entità coinvolte.
 
 ### Cosa cambia per te
 Quando una linea che segui ha un avviso attivo (sciopero, deviazione, fermata soppressa, lavori):
@@ -102,6 +109,10 @@ per periodo attivo, scelta della lingua, filtro per le linee del profilo.
 
 ## 3. Misura dell'accuratezza delle stime
 
+> **Stato: fatto.** Tabella `EtaEvaluations` (migrazione `EtaEvaluations`), una stima per corsa, fermata e
+> fascia di orizzonte, sezione nel pannello admin con 7 o 30 giorni. L'arrivo reale si ricava dalla
+> partenza dalla fermata meno la sosta media (20 s), tranne al capolinea finale.
+
 ### Cosa cambia per te
 Nel pannello admin compare la sezione **"Accuratezza delle stime"**, con i dati degli ultimi 7 e 30 giorni:
 - **errore medio** (in minuti) per orizzonte di previsione: stime fatte a 0–5, 5–10, 10–20 e oltre 20
@@ -147,11 +158,11 @@ stime orfane.
 
 ## 4. Statistiche d'uso con Umami
 
-> **Stato: base fatta.** L'app carica lo script della tua istanza di Umami se imposti `UMAMI_SCRIPT_URL` e
-> `UMAMI_WEBSITE_ID`. Aggiorna da sola la CSP, esclude query string e hash (quindi i codici d'invito) e
-> avvisa gli utenti nella sezione "Informazioni". Il collegamento è **diretto** browser → Umami e non usa
-> il proxy descritto sotto: hai già un'istanza raggiungibile, quindi il proxy non serve. Restano da fare
-> gli **eventi personalizzati** (tabella più sotto), senza i quali Umami vede solo le aperture dell'app.
+> **Stato: fatto.** Script caricato dalla tua istanza di Umami con `UMAMI_SCRIPT_URL` e `UMAMI_WEBSITE_ID`,
+> CSP aggiornata da sola, query string e hash esclusi, nota nella sezione "Informazioni". Il collegamento è
+> **diretto** browser → Umami, senza il proxy descritto sotto: hai già un'istanza raggiungibile. Gli eventi
+> personalizzati sono in `wwwroot/js/stats.js` e nel README; l'evento `esci-tra` non c'è, perché il consiglio
+> si mostra e non si tocca: misurarlo vorrebbe dire un evento a ogni aggiornamento.
 
 ### Cosa cambia per te
 Se configuri un'istanza di [Umami](https://umami.is), l'app le invia le visite e alcuni eventi d'uso.
@@ -227,18 +238,11 @@ Con `UMAMI_URL` vuota gli endpoint `/stats/*` rispondono 404.
 
 ---
 
-## Domande aperte
+## Decisioni prese
 
-1. **Avvisi**: ti bastano quelli sulle linee che segui, o vuoi anche quelli generali (ad esempio "sciopero
-   di 24 ore su tutta la rete") anche se non citano le tue linee? Io li mostrerei: uno sciopero generale è
-   proprio il caso che ti interessa.
-2. **Accuratezza**: la sezione la vedono solo gli admin. Vuoi mostrare anche agli utenti un indicatore
-   semplice, tipo "le stime su questa linea sono di solito precise entro ±2 min"?
-3. **Recupero password in autonomia**: l'ho lasciato fuori. L'app non invia email e con pochi amici
-   basta il 🔑 dell'admin. Ti va bene così?
-4. **Umami, statistiche anonime o per utente?** Di default sono anonime: vedi "3 persone oggi", non chi.
-   Umami permette anche di associare le visite a un utente (`umami.identify`). Si potrebbe usare un
-   identificativo opaco, mai l'email, ma con pochi amici resta facile capire chi è chi. Io lascerei
-   l'anonimato.
-5. **Umami ce l'hai già?** Se gira già sull'homelab basta collegarlo; altrimenti aggiungo alla guida come
-   installarlo.
+1. **Avvisi**: si mostrano anche quelli di tutta la rete (es. sciopero generale), oltre a quelli sulle linee
+   seguite e sulla fermata scelta.
+2. **Accuratezza**: solo nel pannello admin, per ora.
+3. **Recupero password in autonomia**: fuori; basta il 🔑 dell'admin.
+4. **Umami**: statistiche anonime, nessun `umami.identify`.
+5. **Umami**: c'è già un'istanza, si collega con due variabili.

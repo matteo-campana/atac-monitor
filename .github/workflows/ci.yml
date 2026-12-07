@@ -38,6 +38,9 @@ jobs:
       - name: Stile del codice
         run: dotnet format --verify-no-changes --no-restore
 
+      - name: Test JavaScript
+        run: node --test tests/js/*.test.mjs
+
       - name: Sintassi JavaScript
         run: for f in src/AtacMonitor/wwwroot/js/*.js; do node --check "$f"; done
 

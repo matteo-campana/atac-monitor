@@ -17,7 +17,7 @@ public readonly record struct EtaResult(double Seconds, double Low, double High,
 public sealed class EtaCalculator(TravelTimeModel model)
 {
     /// <summary>Tempo medio di sosta alla fermata: i tratti si misurano da partenza a partenza.</summary>
-    private const double DwellSeconds = 20;
+    public const double DwellSeconds = 20;
     /// <summary>Oltre questo orizzonte (secondi) l'andatura attuale del bus non dice più nulla.</summary>
     private const double PaceDecaySeconds = 900;
 

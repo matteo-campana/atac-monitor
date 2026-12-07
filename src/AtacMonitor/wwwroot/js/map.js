@@ -34,6 +34,7 @@ export class MapView {
     this.allStopsLayer = L.layerGroup().addTo(this.map);
     this.stopsLayer = L.layerGroup().addTo(this.map);
     this.favLayer = L.layerGroup().addTo(this.map);
+    this.alertLayer = L.layerGroup().addTo(this.map);
     this.targetLayer = L.layerGroup().addTo(this.map);
     this.busLayer = L.layerGroup().addTo(this.map);
     this.userLayer = L.layerGroup().addTo(this.map);
@@ -153,6 +154,24 @@ export class MapView {
       });
       marker.on('click', () => this.openStopPopup(stop));
       marker.addTo(this.favLayer);
+    }
+  }
+
+  /** Fermate coinvolte da un avviso (soppressa, spostata, lavori…). */
+  setAlertStops(stops) {
+    const ids = stops.map((s) => s.id).join(',');
+    if (ids === this.alertStopIds) return;
+    this.alertStopIds = ids;
+    this.alertLayer.clearLayers();
+    for (const stop of stops) {
+      const marker = L.marker([stop.lat, stop.lon], {
+        icon: L.divIcon({ className: 'alert-marker', iconSize: [22, 22], iconAnchor: [11, 30] }),
+        keyboard: false,
+        zIndexOffset: 400,
+        title: `Avviso: ${stop.name}`,
+      });
+      marker.on('click', () => this.ctx.showAlerts());
+      marker.addTo(this.alertLayer);
     }
   }
 

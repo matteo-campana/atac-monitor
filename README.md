@@ -53,12 +53,17 @@ dai tempi di percorrenza che misura giorno dopo giorno.
 - 🏠 **Partenza da un indirizzo** se il GPS non prende bene: ricerca di vie, civici e luoghi, oppure
   pressione lunga sulla mappa.
 - 🕘 **Appena passati**: quali bus sono passati dalla tua fermata e quanti minuti fa.
+- ⚠️ **Avvisi ATAC** su scioperi, deviazioni e fermate spostate: un banner sopra gli arrivi per le
+  linee che segui e per tutta la rete, anche con anticipo (es. lo sciopero di domani).
 - 🗂️ **Profili** ("Casa → Lavoro", "Lavoro → Casa"), ognuno con le sue linee, fermate preferite e
   partenza.
 - 🔄 **Aggiornamento** ogni 30 s, ogni minuto o manuale.
 - 🗺️ **Mappa di Roma inclusa**, con tema chiaro e scuro automatico. Durante l'uso non si contattano
   servizi esterni.
 - 👥 **Per te e i tuoi amici**: login con email e password, account creati tramite codici d'invito.
+  Dal pannello di amministrazione scegli chi è amministratore.
+- 🎯 **Accuratezza misurata**: il pannello di amministrazione confronta le stime mostrate con il
+  passaggio reale dei bus (errore tipico, tendenza, quante volte l'arrivo cade nell'intervallo).
 - 🔒 **Privacy**: la posizione GPS non lascia il telefono. Indirizzi e mappa restano sul tuo server.
 - 📊 **Statistiche d'uso facoltative** con la tua istanza di Umami, spente di default.
 
@@ -111,6 +116,7 @@ variabili d'ambiente del container:
 | `BACKGROUND_INTERVAL` | `Atac__BackgroundIntervalSeconds` | `60` | Lettura del feed ad app chiusa, solo se qualcuno segue delle linee. Serve a costruire lo storico dei tempi. `0` la disattiva. |
 | `HISTORY_DAYS` | `Atac__HistoryRetentionDays` | `42` | Giorni di tempi misurati da conservare. |
 | `SOURCE_CODE_URL` | `Atac__SourceCodeUrl` | questo repository | Link al codice sorgente mostrato nell'app ([vedi Licenza](#licenza)). |
+| — | `Atac__ServiceAlertsUrl` | feed di Roma Mobilità | Feed GTFS-Realtime degli avvisi di servizio. Vuoto li disattiva. |
 | `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID` | `Atac__UmamiScriptUrl`, `Atac__UmamiWebsiteId` | — (spente) | Statistiche d'uso con la tua istanza di Umami ([vedi sotto](#statistiche-duso-con-umami)). |
 | `IMAGE` | — | `ghcr.io/matteo-campana/atac-monitor:latest` | Immagine da usare; per esempio `:1.0.0` per restare su una versione precisa. |
 | `MAP_BBOX` (solo build dal sorgente) | — | `12.23,41.65,12.86,42.10` | Area della mappa scaricata durante la build (lon min, lat min, lon max, lat max). |
@@ -132,7 +138,21 @@ Facoltative e spente di default. Se hai un'istanza di [Umami](https://umami.is):
 4. `docker compose up -d`. Nel log compare `Statistiche d'uso attive con Umami`.
 
 L'app carica lo script in entrambe le pagine e autorizza da sola l'indirizzo di Umami nella
-Content-Security-Policy. Query string e hash degli indirizzi non vengono inviati: il codice nei link
+Content-Security-Policy. Oltre alle visite invia alcuni **eventi** (sezione *Events* di Umami), utili per
+capire quali funzioni si usano davvero:
+
+| Evento | Dati | Evento | Dati |
+|---|---|---|---|
+| `login`, `registrazione` | — | `aggiornamento-manuale` | — |
+| `cambio-profilo`, `nuovo-profilo` | — | `cambio-intervallo` | `intervallo` (secondi) |
+| `aggiungi-linea`, `rimuovi-linea` | `linea` (es. `8`) | `apri-avvisi`, `nascondi-avvisi` | `numero` |
+| `scelta-fermata` | `modo`: mappa / elenco / auto | `tocca-arrivo` | `tipo`: live / orario |
+| `preferita` | `azione`: aggiungi / togli | `apri-amministrazione` | — |
+| `partenza-indirizzo` | `modo`: ricerca / mappa / recente / gps | `crea-invito` | `giorni` |
+| `ricerca-indirizzo` | `trovato`: si / no | | |
+
+Gli eventi non contengono mai posizione, indirizzi o testo cercato, email, codici d'invito né fermate: lo
+garantisce `wwwroot/js/stats.js`, che scarta tutto ciò che non è nell'elenco (con un test in CI). Query string e hash degli indirizzi non vengono inviati: il codice nei link
 d'invito non finisce nelle statistiche. Nella sezione "Informazioni" gli utenti vedono che l'istanza
 raccoglie statistiche d'uso anonime.
 
@@ -208,8 +228,8 @@ Roma Mobilità (GTFS + GTFS-Realtime)
 ┌─────────────────────────── container ───────────────────────────┐
 │  ASP.NET Core (.NET 11)                                         │
 │   ├─ Gtfs/       import orari → modello compatto in memoria     │
-│   ├─ Realtime/   bus sul tracciato, passaggi, tempi misurati    │
-│   ├─ Eta/        stime d'arrivo                                 │
+│   ├─ Realtime/   bus sul tracciato, passaggi, avvisi ATAC       │
+│   ├─ Eta/        stime d'arrivo e loro accuratezza              │
 │   ├─ Map/        mappa PMTiles + ricerca indirizzi offline      │
 │   └─ Api/        login, profili, tempo reale, amministrazione   │
 │  SQLite (/data/app.db) · mappa di Roma (/app/map/roma.pmtiles)  │
@@ -221,6 +241,18 @@ Roma Mobilità (GTFS + GTFS-Realtime)
 ```
 
 ## Risoluzione dei problemi
+
+### Amministratori
+
+Dal pannello **Amministrazione → Utenti**:
+
+- ⭐ rende amministratore un utente, ☆ gli toglie i permessi. Il cambio vale entro un minuto, senza
+  disconnettere la persona;
+- 🔑 genera una password temporanea; ✕ elimina l'account (non quello di un amministratore: prima
+  togligli i permessi).
+
+Non puoi togliere i permessi a te stesso e deve restare almeno un amministratore. L'account di
+`ADMIN_EMAIL` torna amministratore a ogni riavvio: è l'accesso di emergenza.
 
 ### Non riesco ad accedere
 

@@ -5,6 +5,8 @@ import { aboutHtml, api, esc, loadAnalytics } from './api.js';
 import { MapView } from './map.js';
 import { distance, fmtDistance, fmtMinutes, leaveAdvice, nearest, walkSeconds } from './geo.js';
 import { openAdmin } from './admin.js';
+import { track } from './stats.js';
+import { alertsModalHtml, alertStops, bannerHtml, dismissAlerts, routeHasAlert, visibleAlerts } from './alerts.js';
 
 // Stessi colori delle classi .c0…c11 in app.css.
 const PALETTE = ['#c62828', '#1565c0', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#ad1457', '#4e342e', '#283593', '#558b2f', '#d84315', '#37474f'];
@@ -47,10 +49,11 @@ const mapView = new MapView($('map'), {
   isFavorite: (stopId) => !!currentProfile()?.stops.some((s) => s.id === stopId),
   followLine: (routeId) => followLine(routeId),
   toggleFavorite: (stop) => toggleFavorite(stop),
-  selectStop: (stop) => selectStop(stop, 'manual'),
+  selectStop: (stop) => { track('scelta-fermata', { modo: 'mappa' }); selectStop(stop, 'manual'); },
   isPickingStart: () => state.pickingStart,
   pickStartAt: (lat, lon) => pickStartAt(lat, lon),
   moveStart: (lat, lon) => pickStartAt(lat, lon, { keepView: true }),
+  showAlerts: () => openAlerts(),
 });
 
 /** Punto da cui si parte: l'indirizzo scelto, altrimenti la posizione GPS. */
@@ -221,6 +224,7 @@ async function refresh(force = false) {
       state.liveAt = Date.now();
       state.error = null;
       mapView.setVehicles(live.vehicles);
+      mapView.setAlertStops(alertStops(live.alerts));
     })
     .catch((err) => {
       state.error = err.message;
@@ -257,6 +261,7 @@ async function followLine(routeId) {
   try {
     await api(`/api/profiles/${state.profileId}/lines`, { method: 'POST', body: { id: routeId } });
     await reloadProfiles();
+    track('aggiungi-linea', { linea: currentProfile()?.lines.find((l) => l.id === routeId)?.line });
     await switchProfile(state.profileId);
     toast('Linea aggiunta al profilo');
     if (!$('drawer').hidden) renderDrawer();
@@ -266,6 +271,7 @@ async function followLine(routeId) {
 }
 
 async function unfollowLine(routeId) {
+  track('rimuovi-linea', { linea: currentProfile()?.lines.find((l) => l.id === routeId)?.line });
   await api(`/api/profiles/${state.profileId}/lines/${encodeURIComponent(routeId)}`, { method: 'DELETE' });
   await reloadProfiles();
   await switchProfile(state.profileId);
@@ -280,6 +286,7 @@ async function toggleFavorite(stop) {
     await reloadProfiles();
     mapView.setFavorites(currentProfile().stops);
     toast(fav ? 'Tolta dai preferiti' : 'Aggiunta ai preferiti');
+    track('preferita', { azione: fav ? 'togli' : 'aggiungi' });
     render();
     if (!$('drawer').hidden) renderDrawer();
   } catch (err) {
@@ -341,7 +348,7 @@ function renderSheetHead() {
     </div>`;
   $('origin-btn').addEventListener('click', openOriginPicker);
   $('fav-btn').addEventListener('click', () => toggleFavorite(stop));
-  $('auto-btn')?.addEventListener('click', () => selectStop(null, 'auto'));
+  $('auto-btn')?.addEventListener('click', () => { track('scelta-fermata', { modo: 'auto' }); selectStop(null, 'auto'); });
   head.querySelector('.stop-info').addEventListener('click', () => mapView.flyTo(stop.lat, stop.lon, 16));
 }
 
@@ -361,7 +368,8 @@ function renderSheetBody() {
     return;
   }
   if (!state.target) {
-    body.innerHTML = '<div class="empty">Tocca una fermata sulla mappa (ingrandisci per vederle tutte) oppure attiva la posizione per usare la più vicina.</div>';
+    body.innerHTML = `${bannerHtml(state.live?.alerts)}<div class="empty">Tocca una fermata sulla mappa (ingrandisci per vederle tutte) oppure attiva la posizione per usare la più vicina.</div>`;
+    bindAlertBanner();
     return;
   }
 
@@ -375,7 +383,7 @@ function renderSheetBody() {
   const walkSec = walk !== null && walk <= MAX_WALK_METERS ? walkSeconds(walk) : null;
   const elapsed = (Date.now() - state.liveAt) / 1000; // i secondi passati dall'ultimo aggiornamento
 
-  let html = '';
+  let html = bannerHtml(live.alerts);
   const servedHere = state.mapData.routes.filter((r) => r.directions.some((d) => d.stops.some((s) => s.id === state.target.stop.id)));
   if (live.arrivals.length === 0) {
     html += `<div class="empty">${servedHere.length === 0 && live.passed.length === 0
@@ -397,7 +405,7 @@ function renderSheetBody() {
       html += `
         <div class="arrival ${a.live ? '' : 'scheduled'}" data-index="${i}">
           <div class="badge-col">${badge(a)}</div>
-          <div class="dest">${esc(a.headsign)}</div>
+          <div class="dest">${routeHasAlert(live.alerts, a.routeId) ? '<span class="alert-flag" title="C\'è un avviso su questa linea">⚠️</span> ' : ''}${esc(a.headsign)}</div>
           <div class="eta">${big}<div class="range">${range}</div></div>
           <div class="sub">${sub}${advice ? `<br><span class="leave ${advice.cls}">${esc(advice.text)}</span>` : ''}</div>
         </div>`;
@@ -415,14 +423,38 @@ function renderSheetBody() {
   html += '<div class="status-line" id="status-line"></div>';
   body.innerHTML = html;
 
+  bindAlertBanner();
   body.querySelectorAll('.arrival').forEach((row) => {
     row.addEventListener('click', () => {
       const a = live.arrivals[Number(row.dataset.index)];
+      track('tocca-arrivo', { tipo: a.live ? 'live' : 'orario' });
       if (a.vehicleId) mapView.highlight(a.vehicleId);
       else toast(`Corsa delle ${a.departure}: il bus non è ancora partito.`);
     });
   });
   renderStatusLine();
+}
+
+function bindAlertBanner() {
+  const banner = $('alert-banner');
+  if (!banner) return;
+  banner.addEventListener('click', () => openAlerts());
+  banner.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlerts(); } });
+  $('alert-dismiss').addEventListener('click', (e) => {
+    e.stopPropagation();
+    track('nascondi-avvisi', { numero: visibleAlerts(state.live?.alerts).length });
+    dismissAlerts(visibleAlerts(state.live?.alerts));
+    renderSheetBody();
+  });
+}
+
+function openAlerts() {
+  track('apri-avvisi', { numero: state.live?.alerts?.length ?? 0 });
+  const modal = $('modal');
+  $('backdrop').hidden = false;
+  modal.hidden = false;
+  modal.innerHTML = alertsModalHtml(state.live?.alerts);
+  $('alerts-close').addEventListener('click', closeModal);
 }
 
 function renderStatusLine() {
@@ -540,11 +572,13 @@ function openOriginPicker() {
   $('origin-close').addEventListener('click', closeModal);
   $('origin-gps').addEventListener('click', () => {
     closeModal();
+    track('partenza-indirizzo', { modo: 'gps' });
     if (!state.userPos) startGeolocation();
     setStart(null);
   });
   $('origin-map').addEventListener('click', () => {
     closeModal();
+    track('partenza-indirizzo', { modo: 'mappa' });
     state.pickingStart = true;
     document.body.classList.add('picking-start');
     setSheet('min');
@@ -552,6 +586,7 @@ function openOriginPicker() {
   });
   modal.querySelectorAll('[data-recent]').forEach((row) => row.addEventListener('click', () => {
     closeModal();
+    track('partenza-indirizzo', { modo: 'recente' });
     setStart(state.recentPlaces[Number(row.dataset.recent)]);
   }));
 
@@ -571,6 +606,7 @@ function openOriginPicker() {
       return;
     }
     if (q !== lastQuery) return; // è arrivata una ricerca più recente
+    track('ricerca-indirizzo', { trovato: places.length > 0 ? 'si' : 'no' });
     results.innerHTML = places.length === 0
       ? '<p class="muted small-text">Nessun risultato. Prova senza numero civico o scegli il punto sulla mappa.</p>'
       : places.map((p, i) => {
@@ -585,6 +621,7 @@ function openOriginPicker() {
       }).join('');
     results.querySelectorAll('[data-place]').forEach((row) => row.addEventListener('click', () => {
       closeModal();
+      track('partenza-indirizzo', { modo: 'ricerca' });
       setStart(places[Number(row.dataset.place)]);
     }));
   }, 250);
@@ -715,6 +752,7 @@ function renderDrawer() {
     e.preventDefault();
     try {
       const created = await api('/api/profiles/', { method: 'POST', body: { name: e.target.name.value } });
+      track('nuovo-profilo');
       await reloadProfiles();
       await switchProfile(created.id);
       renderDrawer();
@@ -746,6 +784,7 @@ function renderDrawer() {
   // Fermate
   body.querySelectorAll('[data-stop]').forEach((b) => b.addEventListener('click', () => {
     const stop = profile.stops.find((s) => s.id === b.dataset.stop);
+    track('scelta-fermata', { modo: 'elenco' });
     selectStop(stop, 'manual');
     mapView.flyTo(stop.lat, stop.lon, 16);
     closeDrawer();
@@ -775,6 +814,7 @@ function renderDrawer() {
   body.querySelectorAll('[data-interval]').forEach((b) => b.addEventListener('click', () => {
     state.interval = Number(b.dataset.interval);
     localStorage.setItem('interval', String(state.interval));
+    track('cambio-intervallo', { intervallo: state.interval });
     renderDrawer();
     refresh();
   }));
@@ -796,7 +836,7 @@ function renderDrawer() {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
     location.href = '/login.html';
   });
-  $('admin-btn')?.addEventListener('click', () => { closeDrawer(); openAdmin(toast); });
+  $('admin-btn')?.addEventListener('click', () => { closeDrawer(); track('apri-amministrazione'); openAdmin(toast); });
 }
 
 // ======================= Varie =======================
@@ -821,8 +861,8 @@ function setSheet(size) {
 }
 
 function bindUi() {
-  $('profile-select').addEventListener('change', (e) => switchProfile(Number(e.target.value), { fit: true }));
-  $('refresh-btn').addEventListener('click', () => refresh(true));
+  $('profile-select').addEventListener('change', (e) => { track('cambio-profilo'); switchProfile(Number(e.target.value), { fit: true }); });
+  $('refresh-btn').addEventListener('click', () => { track('aggiornamento-manuale'); refresh(true); });
   $('menu-btn').addEventListener('click', () => openDrawer());
   $('drawer-close').addEventListener('click', closeDrawer);
   $('backdrop').addEventListener('click', () => { closeDrawer(); $('modal').hidden = true; });

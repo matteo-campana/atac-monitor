@@ -42,9 +42,12 @@ public sealed class VehicleState
     public bool OffRoute => OffRouteMeters > 150;
 }
 
-/// <summary>Passaggio di un veicolo da una fermata (istante in cui la lascia).</summary>
+/// <summary>
+/// Passaggio di un veicolo da una fermata (istante in cui la lascia). Reliable è falso se l'istante è stato
+/// interpolato su un intervallo troppo lungo o con il veicolo fuori percorso.
+/// </summary>
 public sealed record StopPassage(
-    int StopIdx, int RouteIdx, int PatternIdx, byte Direction, string TripId, string VehicleLabel, DateTimeOffset Time);
+    int StopIdx, int RouteIdx, int PatternIdx, byte Direction, string TripId, string VehicleLabel, DateTimeOffset Time, bool Reliable = true);
 
 /// <summary>Tempo osservato tra la partenza da una fermata e la partenza dalla successiva.</summary>
 public sealed record SegmentSample(
@@ -239,7 +242,7 @@ public sealed class VehicleTracker
 
             var fraction = (threshold - prev.Along) / (cur.Along - prev.Along);
             var time = prev.Time + TimeSpan.FromSeconds(gap.TotalSeconds * fraction);
-            passages.Add(new StopPassage(pattern.Stops[i], pattern.RouteIdx, pattern.Index, pattern.Direction, state.TripId, state.Label, time));
+            passages.Add(new StopPassage(pattern.Stops[i], pattern.RouteIdx, pattern.Index, pattern.Direction, state.TripId, state.Label, time, reliable));
 
             if (reliable && state.LastCrossedReliable && state.LastCrossedIndex == i - 1 && i - 1 >= 0)
             {

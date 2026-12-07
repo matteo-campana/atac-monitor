@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { api, esc } from './api.js';
+import { track } from './stats.js';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
@@ -38,6 +39,9 @@ export async function openAdmin(toast) {
         <span class="muted">Dati linee</span><span>${esc(status.gtfs.status)} · ${status.gtfs.routes ?? '—'} linee, ${status.gtfs.stops ?? '—'} fermate</span>
         <span class="muted">Ultima lettura feed</span><span>${fmt(status.feed.lastFetch)}${status.feed.lastError ? ` · <span class="error-text">${esc(status.feed.lastError)}</span>` : ''}</span>
         <span class="muted">Prossima lettura</span><span>${status.feed.nextFetch ? fmt(status.feed.nextFetch) : 'nessuna (nessuna linea seguita)'}</span>
+        <span class="muted">Avvisi ATAC</span><span>${!status.alerts.enabled ? 'disattivati' : status.alerts.lastFetch
+          ? `${status.alerts.active} attivi · letti ${fmt(status.alerts.lastFetch)}${status.alerts.lastError ? ` · <span class="error-text">${esc(status.alerts.lastError)}</span>` : ''}`
+          : 'non ancora letti (si leggono mentre l\'app è in uso)'}</span>
         <span class="muted">Veicoli in servizio</span><span>${status.feed.vehicles}</span>
         <span class="muted">Storico tempi</span><span>${status.history.observations.toLocaleString('it-IT')} misure su ${status.history.segments.toLocaleString('it-IT')} tratti</span>
         <span class="muted">Ora del server</span><span>${esc(status.serverTime)}</span>
@@ -74,18 +78,31 @@ export async function openAdmin(toast) {
         <tbody>
           ${users.map((u) => `
             <tr>
-              <td>${esc(u.email)}${u.isAdmin ? ' <span class="faint">(admin)</span>' : ''}</td>
+              <td>${esc(u.email)}${u.isMe ? ' <span class="faint">(tu)</span>' : ''}${u.isAdmin ? ' <span class="faint">(admin)</span>' : ''}</td>
               <td class="small-text">${fmt(u.createdAt)}</td>
               <td>${u.profiles}</td>
-              <td>${u.isAdmin ? '' : `
+              <td>${u.isMe ? '' : `
+                <button class="btn small" type="button" data-admin="${esc(u.id)}" data-email="${esc(u.email)}" data-make="${!u.isAdmin}"
+                  title="${u.isAdmin ? 'Togli i permessi di amministratore' : 'Rendi amministratore'}">${u.isAdmin ? '☆' : '⭐'}</button>
                 <button class="btn small" type="button" data-reset="${esc(u.id)}" title="Reimposta password">🔑</button>
-                <button class="btn small danger" type="button" data-delete="${esc(u.id)}" data-email="${esc(u.email)}" title="Elimina">✕</button>`}
+                ${u.isAdmin ? '' : `<button class="btn small danger" type="button" data-delete="${esc(u.id)}" data-email="${esc(u.email)}" title="Elimina">✕</button>`}`}
               </td>
             </tr>`).join('')}
         </tbody>
-      </table>`;
+      </table>
+
+      <div class="row section-row">
+        <h3 class="section-title grow">Accuratezza delle stime</h3>
+        <select class="input small" id="accuracy-days" aria-label="Periodo">
+          <option value="7">Ultimi 7 giorni</option><option value="30">Ultimi 30 giorni</option>
+        </select>
+      </div>
+      <div id="accuracy"><p class="muted small-text">Caricamento…</p></div>`;
 
     modal.querySelector('#admin-close').addEventListener('click', close);
+    const daysSelect = modal.querySelector('#accuracy-days');
+    daysSelect.addEventListener('change', () => loadAccuracy(modal.querySelector('#accuracy'), Number(daysSelect.value)));
+    loadAccuracy(modal.querySelector('#accuracy'), Number(daysSelect.value));
     modal.querySelector('#gtfs-update').addEventListener('click', async () => {
       await api('/api/admin/gtfs/update', { method: 'POST' });
       toast('Download avviato: i nuovi dati saranno attivi tra un paio di minuti.');
@@ -93,12 +110,27 @@ export async function openAdmin(toast) {
     modal.querySelector('#invite-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const created = await api('/api/admin/invites', { method: 'POST', body: { note: e.target.note.value, days: Number(e.target.days.value) } });
+      track('crea-invito', { giorni: Number(e.target.days.value) });
       await copyLink(created.code, toast);
       render();
     });
     modal.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copyLink(b.dataset.copy, toast)));
     modal.querySelectorAll('[data-revoke]').forEach((b) => b.addEventListener('click', async () => {
       await api(`/api/admin/invites/${encodeURIComponent(b.dataset.revoke)}`, { method: 'DELETE' });
+      render();
+    }));
+    modal.querySelectorAll('[data-admin]').forEach((b) => b.addEventListener('click', async () => {
+      const make = b.dataset.make === 'true';
+      const question = make
+        ? `Rendere amministratore ${b.dataset.email}? Potrà creare inviti, gestire gli utenti e vedere le statistiche.`
+        : `Togliere i permessi di amministratore a ${b.dataset.email}?`;
+      if (!confirm(question)) return;
+      try {
+        const result = await api(`/api/admin/users/${encodeURIComponent(b.dataset.admin)}/admin`, { method: 'POST', body: { isAdmin: make } });
+        toast(result.warning ?? (make ? `${b.dataset.email} ora è amministratore.` : `${b.dataset.email} non è più amministratore.`));
+      } catch (err) {
+        toast(err.message);
+      }
       render();
     }));
     modal.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', async () => {
@@ -114,6 +146,64 @@ export async function openAdmin(toast) {
   }
 
   await render();
+}
+
+/** Secondi in forma leggibile: "45 s", "2,5 min". */
+function fmtSec(sec) {
+  const abs = Math.abs(sec);
+  return abs < 90 ? `${Math.round(abs)} s` : `${(abs / 60).toLocaleString('it-IT', { maximumFractionDigits: 1 })} min`;
+}
+
+/** Tendenza: positiva se i bus arrivano più tardi della stima. */
+function fmtBias(sec) {
+  if (Math.abs(sec) < 15) return '<span class="faint">—</span>';
+  return sec > 0 ? `+${fmtSec(sec)}` : `−${fmtSec(sec)}`;
+}
+
+function accuracyTable(title, rows) {
+  if (rows.length === 0) return '';
+  return `
+    <div class="table-scroll"><table class="accuracy-table">
+      <thead><tr><th>${esc(title)}</th><th title="Stime verificate">N.</th><th title="Metà delle stime sbaglia meno di così">Errore</th><th title="Ritardo (+) o anticipo (−) medio del bus rispetto alla stima">Tendenza</th><th title="Arrivi caduti nell'intervallo mostrato (es. 5–10 min)">Nell'int.</th></tr></thead>
+      <tbody>${rows.map((r) => `
+        <tr>
+          <td>${esc(r.label)}</td>
+          <td>${r.count.toLocaleString('it-IT')}</td>
+          <td>${fmtSec(r.medianAbsSec)}</td>
+          <td class="bias">${fmtBias(r.biasSec)}</td>
+          <td class="${r.inIntervalPct >= 80 ? 'ok-text' : r.inIntervalPct >= 60 ? '' : 'error-text'}">${r.inIntervalPct.toLocaleString('it-IT')}%</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+}
+
+async function loadAccuracy(el, days) {
+  el.innerHTML = '<p class="muted small-text">Caricamento…</p>';
+  let data;
+  try {
+    data = await api(`/api/admin/accuracy?days=${days}`);
+  } catch (err) {
+    el.innerHTML = `<p class="error-text">${esc(err.message)}</p>`;
+    return;
+  }
+  const { report } = data;
+  const waiting = `${data.pending.toLocaleString('it-IT')} corse in attesa di passare dalla fermata`;
+  if (report.total === 0) {
+    el.innerHTML = `<p class="muted small-text">Nessun dato ancora. Le stime mostrate nell'app vengono confrontate con il
+      passaggio reale del bus: i numeri compaiono dopo i primi passaggi (${waiting}).</p>`;
+    return;
+  }
+  el.innerHTML = `
+    <p class="small-text muted">${report.total.toLocaleString('it-IT')} stime verificate · ${waiting}
+      · ${data.expired.toLocaleString('it-IT')} scartate perché il bus non è stato visto passare (da quando il server è acceso).</p>
+    ${accuracyTable('Quanto mancava', report.byHorizon)}
+    ${accuracyTable('Tipo di stima', report.byKind)}
+    ${accuracyTable('Fascia oraria', report.byHour)}
+    ${accuracyTable('Linea', report.byRoute)}
+    <p class="small-text faint"><b>Errore</b>: metà delle stime sbaglia meno di così, tra arrivo stimato e arrivo reale
+      (ricavato dal passaggio del bus). <b>Tendenza</b>: + vuol dire che i bus arrivano in media più tardi della stima,
+      − prima. <b>Nell'int.</b>: quante volte l'arrivo è caduto nell'intervallo mostrato ("5–10 min"); per un intervallo
+      onesto dovrebbe stare sopra l'80%. Le linee compaiono da 10 stime in su.</p>`;
 }
 
 async function copyLink(code, toast) {

@@ -77,6 +77,9 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
     o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
 });
+// Ogni minuto il cookie viene confrontato con il database: un cambio di password chiude le altre sessioni
+// e un cambio dei permessi di amministratore vale subito, invece che dopo 30 minuti (il default).
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(AdminEndpoints.Policy, p => p.RequireClaim(AppClaimsFactory.AdminClaim, "true"));
 
@@ -115,8 +118,11 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<GtfsUpdateService>
 builder.Services.AddSingleton<VehicleTracker>();
 builder.Services.AddSingleton<TravelTimeModel>();
 builder.Services.AddSingleton<EtaCalculator>();
+builder.Services.AddSingleton<EtaAccuracyTracker>();
 builder.Services.AddSingleton<RealtimeService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<RealtimeService>());
+builder.Services.AddSingleton<ServiceAlertsService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ServiceAlertsService>());
 builder.Services.AddSingleton<LiveBuilder>();
 builder.Services.AddSingleton<MapTiles>();
 builder.Services.AddSingleton<AddressService>();

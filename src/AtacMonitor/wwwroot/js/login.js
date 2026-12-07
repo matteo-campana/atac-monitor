@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { aboutHtml, api, loadAnalytics } from './api.js';
+import { track } from './stats.js';
 
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
@@ -33,12 +34,13 @@ if (invite) {
 // Già autenticato? Vai all'app.
 api('/api/auth/me', { redirectOn401: false }).then(() => location.replace('/')).catch(() => {});
 
-async function submit(form, errorEl, path, body) {
+async function submit(form, errorEl, path, body, event) {
   errorEl.hidden = true;
   const button = form.querySelector('button[type=submit]');
   button.disabled = true;
   try {
     await api(path, { method: 'POST', body, redirectOn401: false });
+    await track(event);
     location.replace('/');
   } catch (err) {
     errorEl.textContent = err.message;
@@ -54,7 +56,7 @@ loginForm.addEventListener('submit', (e) => {
     email: loginForm.email.value,
     password: loginForm.password.value,
     remember: loginForm.remember.checked,
-  });
+  }, 'login');
 });
 
 registerForm.addEventListener('submit', (e) => {
@@ -63,5 +65,5 @@ registerForm.addEventListener('submit', (e) => {
     inviteCode: registerForm.inviteCode.value,
     email: registerForm.email.value,
     password: registerForm.password.value,
-  });
+  }, 'registrazione');
 });

@@ -66,12 +66,33 @@ public sealed class SegmentObservation
     public float Seconds { get; set; }
 }
 
+/// <summary>Confronto tra una stima d'arrivo mostrata nell'app e il passaggio reale del bus.</summary>
+public sealed class EtaEvaluation
+{
+    public long Id { get; set; }
+    public required string RouteId { get; set; }
+    public required string StopId { get; set; }
+    /// <summary>Secondi Unix del momento in cui la stima è stata mostrata.</summary>
+    public long PredictedAt { get; set; }
+    /// <summary>Quanto mancava all'arrivo secondo la stima, in secondi.</summary>
+    public int HorizonSec { get; set; }
+    /// <summary>Arrivo reale meno arrivo stimato: positivo se il bus è arrivato più tardi del previsto.</summary>
+    public float ErrorSec { get; set; }
+    /// <summary>L'arrivo reale è caduto nell'intervallo mostrato ("5–10 min").</summary>
+    public bool InInterval { get; set; }
+    /// <summary>Stima su un bus in viaggio (true) o su una corsa non ancora partita, da orario (false).</summary>
+    public bool Live { get; set; }
+    public byte DayType { get; set; }
+    public byte Hour { get; set; }
+}
+
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<AppUser>(options)
 {
     public DbSet<Profile> Profiles => Set<Profile>();
     public DbSet<ProfileLine> ProfileLines => Set<ProfileLine>();
     public DbSet<ProfileStop> ProfileStops => Set<ProfileStop>();
     public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<EtaEvaluation> EtaEvaluations => Set<EtaEvaluation>();
     public DbSet<SegmentObservation> SegmentObservations => Set<SegmentObservation>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
@@ -117,6 +138,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             e.Property(o => o.RouteId).HasMaxLength(64);
             e.HasIndex(o => new { o.FromStopId, o.ToStopId, o.DayType, o.Hour, o.DepartedAt });
             e.HasIndex(o => o.DepartedAt);
+        });
+        builder.Entity<EtaEvaluation>(e =>
+        {
+            e.Property(o => o.RouteId).HasMaxLength(64);
+            e.Property(o => o.StopId).HasMaxLength(64);
+            e.HasIndex(o => o.PredictedAt);
         });
     }
 }

@@ -139,7 +139,8 @@ public static class ProfileEndpoints
 
         // Stato in tempo reale: bus delle linee seguite e arrivi alla fermata scelta.
         group.MapGet("/{id:int}/live", async (int id, string? stop, int? interval, bool? refresh, string? client,
-            ClaimsPrincipal user, AppDbContext db, GtfsStore store, RealtimeService realtime, LiveBuilder builder, CancellationToken ct) =>
+            ClaimsPrincipal user, AppDbContext db, GtfsStore store, RealtimeService realtime, ServiceAlertsService alerts,
+            LiveBuilder builder, CancellationToken ct) =>
         {
             var gtfs = GtfsEndpoints.Require(store);
             var profile = await Find(db, user, id, includeLines: true);
@@ -148,6 +149,7 @@ public static class ProfileEndpoints
             realtime.Touch($"{UserId(user)}:{client ?? "web"}", interval ?? 30);
             if (refresh == true || realtime.LastFetch is null)
                 await realtime.RefreshNowAsync(ct);
+            await alerts.EnsureLoadedAsync(ct);
 
             return Results.Ok(builder.Build(gtfs, profile.Lines.Select(l => l.RouteId).ToList(), stop, DateTimeOffset.UtcNow));
         });

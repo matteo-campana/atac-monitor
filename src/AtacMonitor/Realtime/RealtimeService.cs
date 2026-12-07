@@ -19,6 +19,7 @@ public sealed class RealtimeService(
     GtfsStore gtfs,
     VehicleTracker tracker,
     TravelTimeModel model,
+    EtaAccuracyTracker accuracy,
     IHttpClientFactory httpFactory,
     IServiceScopeFactory scopes,
     IOptions<AppOptions> options,
@@ -101,6 +102,7 @@ public sealed class RealtimeService(
         gtfs.Replaced += _ =>
         {
             tracker.Clear();
+            accuracy.Clear();
             lock (_passagesLock) _passages.Clear();
         };
         await LoadHistoryAsync(ct);
@@ -187,7 +189,8 @@ public sealed class RealtimeService(
             var followed = _followedRoutes;
             var toStore = update.Samples.Where(s => followed.Contains(s.RouteId)).ToList();
             foreach (var s in toStore) model.Add(s);
-            if (toStore.Count > 0) await StoreSamplesAsync(toStore, ct);
+            var evaluations = accuracy.Resolve(data, update.Passages, now);
+            if (toStore.Count > 0 || evaluations.Count > 0) await StoreSamplesAsync(toStore, evaluations, ct);
         }
         finally
         {
@@ -195,7 +198,7 @@ public sealed class RealtimeService(
         }
     }
 
-    private async Task StoreSamplesAsync(List<SegmentSample> samples, CancellationToken ct)
+    private async Task StoreSamplesAsync(List<SegmentSample> samples, List<EtaEvaluation> evaluations, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -209,6 +212,7 @@ public sealed class RealtimeService(
             Hour = (byte)s.Hour,
             Seconds = (float)s.Seconds,
         }));
+        db.EtaEvaluations.AddRange(evaluations);
         await db.SaveChangesAsync(ct);
         SamplesRecorded += samples.Count;
     }
@@ -230,6 +234,7 @@ public sealed class RealtimeService(
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Max(1, _options.HistoryRetentionDays)).ToUnixTimeSeconds();
             var deleted = await db.SegmentObservations.Where(o => o.DepartedAt < cutoff).ExecuteDeleteAsync(ct);
+            await db.EtaEvaluations.Where(o => o.PredictedAt < cutoff).ExecuteDeleteAsync(ct);
 
             var count = 0;
             await foreach (var o in db.SegmentObservations.AsNoTracking().OrderBy(o => o.DepartedAt)
@@ -254,5 +259,6 @@ public sealed class RealtimeService(
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Max(1, _options.HistoryRetentionDays)).ToUnixTimeSeconds();
         await db.SegmentObservations.Where(o => o.DepartedAt < cutoff).ExecuteDeleteAsync(ct);
+        await db.EtaEvaluations.Where(o => o.PredictedAt < cutoff).ExecuteDeleteAsync(ct);
     }
 }

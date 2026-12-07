@@ -14,6 +14,9 @@ public sealed class AppOptions
     public string StaticGtfsUrl { get; set; } = "https://romamobilita.it/wp-content/uploads/shared/rome_static_gtfs.zip";
     public string VehiclePositionsUrl { get; set; } = "https://romamobilita.it/wp-content/uploads/shared/rome_rtgtfs_vehicle_positions_feed.pb";
 
+    /// <summary>Feed GTFS-Realtime degli avvisi di servizio (scioperi, deviazioni…). Vuoto = avvisi disattivati.</summary>
+    public string? ServiceAlertsUrl { get; set; } = "https://romamobilita.it/wp-content/uploads/shared/rome_rtgtfs_service_alerts_feed.pb";
+
     /// <summary>Ora locale (0-23) in cui controllare se c'è un nuovo GTFS statico.</summary>
     public int GtfsUpdateHour { get; set; } = 4;
 

@@ -126,7 +126,9 @@ Se vuoi un livello di protezione in più prima della pagina di login, puoi mette
 3. Per gli amici: menu ☰ → **Amministrazione** → **Inviti** → **Crea**. Il link si copia negli appunti
    e vale una sola volta.
 
-Dal pannello di amministrazione puoi anche reimpostare la password di un utente o eliminarlo.
+Dal pannello di amministrazione puoi anche rendere amministratore un amico (⭐), reimpostare la password
+di un utente o eliminarlo. Lo stesso pannello mostra lo stato degli avvisi ATAC e, dopo qualche giorno
+d'uso, quanto sono precise le stime.
 
 Per sapere come usano l'app i tuoi amici puoi collegare la tua istanza di Umami: bastano
 `UMAMI_SCRIPT_URL` e `UMAMI_WEBSITE_ID` nel `.env`

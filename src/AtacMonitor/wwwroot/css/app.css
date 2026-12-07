@@ -156,6 +156,34 @@ body.sheet-max .sheet { height: 88vh; }
 .leave.now { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
 .leave.late { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
 
+/* ---------- Avvisi ATAC ---------- */
+.alert-banner {
+  display: flex; align-items: center; gap: 10px; margin: 8px 12px 4px; padding: 10px 8px 10px 12px; cursor: pointer;
+  border-radius: 12px; background: color-mix(in srgb, var(--warn) 14%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+}
+.alert-banner.upcoming { background: var(--bg-soft); border-color: var(--border); }
+.alert-banner .alert-icon { font-size: 1.4em; line-height: 1; }
+.alert-banner .alert-text { flex: 1; min-width: 0; }
+.alert-banner .alert-title { font-weight: 700; font-size: .92em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.alert-banner .btn.icon { width: 32px; height: 32px; font-size: .85em; background: transparent; border: none; flex: none; }
+.alert-banner .alert-more { font-size: .78em; color: var(--fg-soft); margin-top: 2px; }
+.alert-tag {
+  display: inline-block; font-size: .72em; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+  padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn);
+  vertical-align: middle;
+}
+.alert-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.alert-item h3 { margin: 0 0 6px; font-size: 1em; }
+.alert-item .alert-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.alert-description { white-space: pre-line; margin: 8px 0; font-size: .92em; line-height: 1.45; }
+.alert-flag { font-size: .85em; }
+.alert-marker { background: none; border: none; }
+.alert-marker::after {
+  content: "⚠️"; position: absolute; inset: 0; font-size: 20px; line-height: 22px; text-align: center;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4));
+}
+
 .passed-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px; }
 .passed-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px;
@@ -257,6 +285,15 @@ body.sheet-max .sheet { height: 88vh; }
 .modal table { width: 100%; border-collapse: collapse; font-size: .9em; }
 .modal td, .modal th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: .9em; }
+.section-row { margin-top: 8px; }
+.section-row .section-title { padding-left: 0; }
+.input.small { min-height: 32px; padding: .25em .5em; font-size: .85em; width: auto; }
+.table-scroll { overflow-x: auto; margin-bottom: 12px; }
+.modal .accuracy-table { font-size: .82em; }
+.accuracy-table th { font-size: .9em; color: var(--fg-soft); font-weight: 600; }
+.accuracy-table td:not(:first-child), .accuracy-table th:not(:first-child) { text-align: right; white-space: nowrap; }
+.accuracy-table td:first-child { min-width: 6.5em; }
+.ok-text { color: var(--ok); }
 .code { font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: .05em; }
 
 .toast {

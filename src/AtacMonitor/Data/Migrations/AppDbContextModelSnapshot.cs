@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204181212_Initial";
+    public override string LastMigrationId => "20261207131421_EtaEvaluations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -90,6 +90,50 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UserNameIndex");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("AtacMonitor.Data.EtaEvaluation", b =>
+            {
+                b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<byte>("DayType")
+                    .HasColumnType("INTEGER");
+
+                b.Property<float>("ErrorSec")
+                    .HasColumnType("REAL");
+
+                b.Property<int>("HorizonSec")
+                    .HasColumnType("INTEGER");
+
+                b.Property<byte>("Hour")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("InInterval")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("Live")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("PredictedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("RouteId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("StopId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PredictedAt");
+
+                b.ToTable("EtaEvaluations");
             });
 
         modelBuilder.Entity("AtacMonitor.Data.Invite", b =>
